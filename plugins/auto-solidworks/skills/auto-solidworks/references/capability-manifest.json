@@ -1,5 +1,15 @@
 {
-  "version": "1127",
+  "version": "1212",
+  "drawing_hints": {
+    "dimensions_limit": 32, "raster_circles_limit": 24,
+    "coordinates": "page pixels from top left",
+    "status": "candidates_only"
+  },
+  "mechanical_text_templates": [
+    "plain_and_flanged_sleeves",
+    "symmetric_four_corner_and_centered_rectangular_hole_grids",
+    "four_vertical_edge_fillets_on_rectangular_plate"
+  ],
   "revision": "source-four-stage-2",
   "development_validation": "release_build_and_offline_public_mcp_validation",
   "current_native_acceptance": "dynamic_scoped_evidence",

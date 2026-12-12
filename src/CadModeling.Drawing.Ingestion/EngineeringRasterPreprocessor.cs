@@ -8,23 +8,35 @@ namespace CadModeling.Drawing.Ingestion;
 public sealed class EngineeringRasterPreprocessor : IRasterPreprocessor
 {
     public const string ProviderName = "engineering-raster-preprocessor";
-    public const string ProviderVersion = "1.0.0";
+    public const string ProviderVersion = "1.1.0";
 
     public Task<RasterPreprocessResult> PreprocessAsync(RasterPage page, string profile, ProviderPageContext context, CancellationToken cancellationToken = default)
+        => PreprocessAsync(page,profile,context,null,cancellationToken);
+
+    internal Task<RasterPreprocessResult> PreprocessAsync(RasterPage page,string profile,ProviderPageContext context,
+        PageBuffers? buffers,CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var source = RasterBuffer.Load(page.ImagePath);
+        var source = buffers?.Review ?? RasterBuffer.Load(page.ImagePath);
         var normalized = source;
         var rotate = profile.Contains("auto-orient", StringComparison.OrdinalIgnoreCase) && source.Height > source.Width;
         if (rotate) normalized = source.RotateClockwise();
         // Preserve anti-aliased source glyphs for AI review; geometry uses its own binary image.
-        normalized.SavePng(Path.Combine(context.PageArtifactDirectory,"review-source.png"));
+        var reviewPath=Path.Combine(context.PageArtifactDirectory,"review-source.png");
+        if(!rotate && buffers?.Review is not null) File.Copy(page.ImagePath,reviewPath);
+        else normalized.SavePng(reviewPath);
         var binary = normalized.ToBinaryOtsu(out var threshold);
         Denoise(binary, normalized.Width, normalized.Height);
-        var darkRatio = binary.Count(value => value != 0) / (double)binary.Length;
+        var darkRatio = binary.AsSpan().Count((byte)1) / (double)binary.Length;
         var bw = ToBlackAndWhite(binary, normalized.Width, normalized.Height);
         var outputPath = Path.Combine(context.PageArtifactDirectory, "normalized-page.png");
         bw.SavePng(outputPath);
+        if(buffers is not null)
+        {
+            buffers.Review=normalized;
+            buffers.Binary=binary;
+            buffers.Overlay=bw;
+        }
         var normalizedArtifactId = $"page-{page.PageNumber:D4}-normalized-raster";
         var normalizedFrameId = $"page-{page.PageNumber:D4}-normalized-pixel";
         var forward = rotate ? ClockwiseMatrix(source.Height) : IngestionUtilities.IdentityMatrix();

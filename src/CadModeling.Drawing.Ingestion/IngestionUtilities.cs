@@ -107,6 +107,14 @@ internal static class IngestionUtilities
     }
 }
 
+// Request-local scratch space. Only the default providers share these buffers, for one page.
+internal sealed class PageBuffers
+{
+    public RasterBuffer? Review { get; set; }
+    public RasterBuffer? Overlay { get; set; }
+    public byte[]? Binary { get; set; }
+}
+
 internal sealed class RasterBuffer
 {
     public int Width { get; }
@@ -153,7 +161,8 @@ internal sealed class RasterBuffer
         for (var i = 0; i < gray.Length; i++)
         {
             var offset = i * 4;
-            var value = (byte)Math.Clamp((int)Math.Round(Bgra[offset + 2] * 0.299 + Bgra[offset + 1] * 0.587 + Bgra[offset] * 0.114), 0, 255);
+            var alpha = Bgra[offset+3]/255d;
+            var value = (byte)Math.Clamp((int)Math.Round(alpha*(Bgra[offset+2]*.299 + Bgra[offset+1]*.587 + Bgra[offset]*.114)+(1-alpha)*255),0,255);
             gray[i] = value;
             histogram[value]++;
         }
@@ -175,25 +184,39 @@ internal sealed class RasterBuffer
             histogram[gray[i]]++;
         }
         var otsu = Otsu(histogram, gray.Length);
-        var stride = Width + 1; var sum = new long[stride * (Height+1)]; var square = new long[sum.Length];
-        for (var y=0;y<Height;y++)
+        // 31x31 sliding window, with integral sums only for the current vertical strip.
+        // The largest sum of squares is 961*255^2, well within an Int32.
+        var columns=new int[Width]; var squares=new int[Width];
+        void Update(int y,int sign)
         {
-            long row=0, rowSquare=0;
-            for(var x=0;x<Width;x++)
-            { var g=gray[y*Width+x];row+=g;rowSquare+=g*g;var n=(y+1)*stride+x+1;sum[n]=sum[n-stride]+row;square[n]=square[n-stride]+rowSquare; }
+            for(int x=0;x<Width;x++)
+            {
+                int g=gray[y*Width+x];
+                columns[x]+=sign*g;
+                squares[x]+=sign*g*g;
+            }
         }
-        long Area(long[] a,int x0,int y0,int x1,int y1)=>a[y1*stride+x1]-a[y0*stride+x1]-a[y1*stride+x0]+a[y0*stride+x0];
         var ink = new byte[gray.Length];
-        for(var y=0;y<Height;y++)
-        for(var x=0;x<Width;x++)
+        for(int y=0;y<Math.Min(15,Height);y++)Update(y,1);
+        for(int y=0;y<Height;y++)
         {
-            var x0=Math.Max(0,x-15);var y0=Math.Max(0,y-15);var x1=Math.Min(Width,x+16);var y1=Math.Min(Height,y+16);
-            var count=(x1-x0)*(y1-y0);var mean=Area(sum,x0,y0,x1,y1)/(double)count;
-            var deviation=Math.Sqrt(Math.Max(0,Area(square,x0,y0,x1,y1)/(double)count-mean*mean));
-            var g=gray[y*Width+x];
-            var global=g<=otsu && g<245 && (otsu<128 || mean-g>=12);
-            var local=mean-g>=12 && g<=mean*(.88+.12*deviation/128);
-            if(global || local)ink[y*Width+x]=1;
+            if(y>=16)Update(y-16,-1);
+            if(y+15<Height)Update(y+15,1);
+            int rows=Math.Min(y+16,Height)-Math.Max(y-15,0);
+            int sum=0, square=0;
+            for(int x=0;x<Math.Min(15,Width);x++){sum+=columns[x];square+=squares[x];}
+            for(int x=0;x<Width;x++)
+            {
+                if(x>=16){sum-=columns[x-16];square-=squares[x-16];}
+                if(x+15<Width){sum+=columns[x+15];square+=squares[x+15];}
+                var g=gray[y*Width+x];
+                if(g<=otsu && g<245 && otsu<128){ink[y*Width+x]=1;continue;}
+                var count=(Math.Min(Width,x+16)-Math.Max(0,x-15))*rows;
+                var mean=sum/(double)count;
+                if(mean-g<12)continue;
+                if(g<=otsu && g<245 || g<=mean*(.88+.12*Math.Sqrt(Math.Max(0,square/(double)count-mean*mean))/128))
+                    ink[y*Width+x]=1;
+            }
         }
         return ink;
     }

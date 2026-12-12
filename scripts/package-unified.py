@@ -84,7 +84,10 @@ with ZipFile(pending_path, "w", compression=ZIP_DEFLATED) as bundle:
                 raise ValueError(f"Duplicate Interop version: {label}")
             catalog.append(dict(id=label, **entry))
     add(bundle, "install.ps1", (root / "scripts/install-unified.ps1").read_bytes())
-    add(bundle, "README.md", (root / f"docs/release-{version}.zh-CN.md").read_bytes())
+    notes = (root / f"docs/release-{version}.zh-CN.md").read_text(encoding="utf-8")
+    # The archive root and the repository docs/ directory use different relative links.
+    notes = notes.replace("](examples/", "](common/docs/examples/").replace("](installation.md)", "](common/docs/installation.md)")
+    add(bundle, "README.md", notes.encode("utf-8"))
     add(bundle, "executors.json", json.dumps(dict(version=version, builds=catalog), indent=2).encode())
     bundle.writestr("SHA256SUMS.json", json.dumps(hashes, indent=2, sort_keys=True))
 pending_path.rename(args.output)

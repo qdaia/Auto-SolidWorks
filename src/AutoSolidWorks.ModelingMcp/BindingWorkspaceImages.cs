@@ -65,7 +65,11 @@ public static class BindingWorkspaceImages
                     int left=(int)Math.Floor(c.Bounds.Left*bitmap.PixelWidth),top=(int)Math.Floor(c.Bounds.Top*bitmap.PixelHeight);
                     int right=(int)Math.Ceiling(c.Bounds.Right*bitmap.PixelWidth),bottom=(int)Math.Ceiling(c.Bounds.Bottom*bitmap.PixelHeight);
                     var crop=new CroppedBitmap(bitmap,new Int32Rect(left,top,right-left,bottom-top));
-                    var image=Path.Combine(output,c.Id+".png");var grid=Path.Combine(output,c.Id+".grid.png");Save(image,crop);
+                    var image=Path.Combine(output,c.Id+".png");var grid=Path.Combine(output,c.Id+".grid.png");
+                    if(left==0 && top==0 && right==bitmap.PixelWidth && bottom==bitmap.PixelHeight &&
+                        Path.GetExtension(original.ImagePath).Equals(".png",StringComparison.OrdinalIgnoreCase))
+                        File.Copy(original.ImagePath,image);
+                    else Save(image,crop);
                     var visual=new DrawingVisual();using(var dc=visual.RenderOpen())
                     {
                         dc.DrawImage(crop,new Rect(0,0,crop.PixelWidth,crop.PixelHeight));

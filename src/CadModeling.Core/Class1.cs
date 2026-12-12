@@ -543,6 +543,7 @@ public sealed partial class RuleBasedTextCompiler
         if (string.IsNullOrWhiteSpace(text))
             return new(null, [new("NL001", DiagnosticSeverity.Error, "自然语言输入为空。", "text")]);
 
+        if(MechanicalTextPlans.Compile(text,nativeOutputPath) is {} mechanical)return mechanical;
         var originalNormalized=Normalize(text);
         var normalized = NormalizeQuantities(originalNormalized, diagnostics);
         if (diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error)) return new(null, diagnostics);
@@ -814,7 +815,7 @@ public sealed partial class RuleBasedTextCompiler
                 var holeDiameter = Number(diameterMatch, "d");
                 if (holeDiameter >= Math.Min(width, height))
                     diagnostics.Add(new("NL020", DiagnosticSeverity.Error,
-                        "请求的孔直径不大于板的包络面。", "text"));
+                        "通孔直径必须严格小于板的短边。", "text"));
                 else
                     profiles.Add(new CircleProfile { Role = ContourRole.Inner, DiameterMm = holeDiameter });
             }
@@ -837,8 +838,13 @@ public sealed partial class RuleBasedTextCompiler
             SketchId = sketch.Id,
             DepthMm = depth
         };
-        return NewPlan("rectangular_plate", sourceText, output, assumptions, [sketch, extrude],
+        var plan=NewPlan("rectangular_plate", sourceText, output, assumptions, [sketch, extrude],
             new(width, height, depth), ProfileAreaMm2(sketch.Primitives) * depth);
+        if(profiles.OfType<CircleProfile>().SingleOrDefault() is not {} hole)return plan;
+        var wall=new CylinderGroupCheck{Id="center_through_wall",SourceLiteral=sourceText,DiameterMm=hole.DiameterMm,
+            AxisStartsMm=[new(0,0,0)],Direction=new(0,0,1),LengthMm=depth,Interior=true,ExactCount=true,
+            ToleranceMm=Math.Min(.01,hole.DiameterMm/100),Coverage=CylinderCoverage.CompleteWall};
+        return plan with {Verification=plan.Verification with {CylinderGroups=[wall]}};
     }
 
     private static ModelingPlan? TryCompileLChannel(
@@ -1046,7 +1052,7 @@ public sealed partial class RuleBasedTextCompiler
         double.Parse(match.Groups[group].Value, CultureInfo.InvariantCulture);
 
     private static string Normalize(string text) =>
-        text.Trim().ToLowerInvariant().Replace('×', 'x').Replace('＊', 'x').Replace(',', ' ');
+        text.Trim().ToLowerInvariant().Replace('φ','ø').Replace('ϕ','ø').Replace('∅','ø').Replace('×', 'x').Replace('＊', 'x').Replace(',', ' ');
 
     [GeneratedRegex(@"(?:mm|毫米|millimet(?:er|re)s?)", RegexOptions.IgnoreCase)]
     private static partial Regex MentionsUnitRegex();

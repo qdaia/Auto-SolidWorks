@@ -1,8 +1,8 @@
 # Local geometry verification
 
 <!-- AUTO-SOLIDWORKS-CONTRACT:BEGIN -->
-Local version: `1127`; revision: `source-four-stage-2`. Four default stages: recognition, dimension binding, compile, model. Retains real parameter/unit/source endpoint checks and native save. Removes mandatory review ledgers, material probes, previews and separate delivery review. Explicit legacy revisions retain their original rules. No full drawing/BREP/GDT equivalence claim. See [capability manifest](capability-manifest.json).
-<!-- Capability manifest SHA256: da5b1c411b6abd4f0eba30d326d137f777bbefb1e8dcdd33fd84db58d5010694 -->
+Local version: `1212`; revision: `source-four-stage-2`. Four default stages: recognition, dimension binding, compile, model. Retains real parameter/unit/source endpoint checks and native save. Removes mandatory review ledgers, material probes, previews and separate delivery review. Explicit legacy revisions retain their original rules. No full drawing/BREP/GDT equivalence claim. See [capability manifest](capability-manifest.json).
+<!-- Capability manifest SHA256: c9e5ce25b2f1c2b06ffb46d149dce7039dddcdaac27918865cecaf91b8c3f21e -->
 <!-- AUTO-SOLIDWORKS-CONTRACT:END -->
 
 Use source-derived local checks for intentionally partial/intersecting holes, stepped bores, conical sinks/tips and planar shoulders. These inspect actual trimmed faces in model coordinates before save and after reopening the native file; the same checks work on STEP imports. They supplement the complete-cylinder checks. Do not remove or replace a failed full-cylinder requirement with samples unless the source itself requires a partial wall.

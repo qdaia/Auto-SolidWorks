@@ -21,12 +21,16 @@ public sealed class DrawingOmissionInventoryBuilder
 
     public void AddPage(DrawingObservationDocument observation, string observationPath,
         RasterPreprocessResult processed, string pageDirectory, CancellationToken token = default)
+        => AddPage(observation,observationPath,processed,pageDirectory,token,null);
+
+    internal void AddPage(DrawingObservationDocument observation,string observationPath,
+        RasterPreprocessResult processed,string pageDirectory,CancellationToken token,RasterBuffer? review)
     {
         token.ThrowIfCancellationRequested();
         var pageNumber = processed.NormalizedPage.PageNumber;
         var rawPath = Path.Combine(pageDirectory, "review-source.png");
         if (!File.Exists(rawPath)) rawPath = processed.NormalizedPage.ImagePath;
-        var raw = RasterBuffer.Load(rawPath);
+        var raw = review ?? RasterBuffer.Load(rawPath);
         var frame = processed.NormalizedPage.CoordinateFrameId;
         var width = raw.Width; var height = raw.Height;
         var limitations = new List<string>();
@@ -91,7 +95,13 @@ public sealed class DrawingOmissionInventoryBuilder
         // Geometry support only: no OCR, text recognition or semantic inference.
         var inkMaskPath = Path.Combine(reviewDir, "source-ink-mask.bin");
         var packedInk = new byte[(ink.Length + 7) / 8];
-        for (var i = 0; i < ink.Length; i++) if (ink[i] != 0) packedInk[i / 8] |= (byte)(1 << (i % 8));
+        long inkCount=0,residualCount=0;
+        for (var i = 0; i < ink.Length; i++) if (ink[i] != 0)
+        {
+            packedInk[i / 8] |= (byte)(1 << (i % 8));
+            inkCount++;
+            if(explained[i]==0)residualCount++;
+        }
         using (var maskFile = new FileStream(inkMaskPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) maskFile.Write(packedInk);
         localRegions.Add(new()
         {
@@ -99,9 +109,10 @@ public sealed class DrawingOmissionInventoryBuilder
             InkMaskAlgorithm = "source-local-contrast-1; window=31; k=0.12; min_contrast=12; no_dilation",
             Id = overviewId, PageNumber = pageNumber, Bounds = new(0, 0, 1, 1), Purpose = "overview",
             ImagePath = rawPath, ImageSha256 = IngestionUtilities.Sha256File(rawPath), PixelWidth = width, PixelHeight = height,
-            InkPixels = ink.LongCount(p => p != 0), ResidualInkPixels = Enumerable.Range(0, ink.Length).LongCount(i => ink[i] != 0 && explained[i] == 0)
+            InkPixels = inkCount, ResidualInkPixels = residualCount
         });
         var tileNumber = 0;
+        var tiles=new List<(int Left,int Top,DrawingReviewRegion Region)>();
         foreach (var top in TileStarts(height))
         foreach (var left in TileStarts(width))
         {
@@ -115,16 +126,24 @@ public sealed class DrawingOmissionInventoryBuilder
             tileNumber++;
             var id = $"page-{pageNumber:D4}-detail-{tileNumber:D3}";
             var tilePath = Path.Combine(reviewDir, id + ".png");
-            raw.Crop(left, top, tw, th).SavePng(tilePath);
             var box = new DrawingReviewBox(left/(double)width, top/(double)height, (left+tw)/(double)width, (top+th)/(double)height);
-            localRegions.Add(new() { Id = id, PageNumber = pageNumber, Bounds = box, ImagePath = tilePath, ImageSha256 = IngestionUtilities.Sha256File(tilePath),
-                PixelWidth = tw, PixelHeight = th, InkPixels = dark, ResidualInkPixels = residual });
+            tiles.Add((left,top,new() { Id = id, PageNumber = pageNumber, Bounds = box, ImagePath = tilePath, ImageSha256 = string.Empty,
+                PixelWidth = tw, PixelHeight = th, InkPixels = dark, ResidualInkPixels = residual }));
             // Residual candidates are coarse alerts, not missing-feature assertions. No foreground is removed from raw crops.
             if (residual >= 12)
                 local.Add(new() { Id = $"page-{pageNumber:D4}-residual-{tileNumber:D3}", PageNumber = pageNumber,
                     Kind = DrawingCandidateKind.ResidualInk, Bounds = box, Provider = "independent-raster-ink", GeometryHint = "unexplained_foreground_requires_visual_review",
                     Literal = $"{residual}前景像素未被文本框或基本笔画考虑；检查原始细节。" });
         }
+        // Encode independent crops in parallel while retaining deterministic page and tile order.
+        var details=new DrawingReviewRegion[tiles.Count];
+        Parallel.For(0,tiles.Count,new ParallelOptions{MaxDegreeOfParallelism=3,CancellationToken=token},i=>
+        {
+            var (left,top,region)=tiles[i];
+            raw.Crop(left,top,region.PixelWidth,region.PixelHeight).SavePng(region.ImagePath);
+            details[i]=region with {ImageSha256=IngestionUtilities.Sha256File(region.ImagePath)};
+        });
+        localRegions.AddRange(details);
         var candidateBudget = Math.Min(MaximumCandidatesPerPage, Math.Max(0, MaximumCandidatesTotal-candidates.Count));
         if (local.Count > candidateBudget)
         {

@@ -236,8 +236,16 @@ public sealed class DeterministicPrimitiveObservationProvider : IPrimitiveObserv
     {
         cancellationToken.ThrowIfCancellationRequested();
         var raster = page.NormalizedPage;
-        var buffer = RasterBuffer.Load(raster.ImagePath);
-        var binary = buffer.ToBinaryOtsu(out _);
+        var binary = RasterBuffer.Load(raster.ImagePath).ToBinaryOtsu(out _);
+        return Task.FromResult(ObserveBinary(page,context,binary,cancellationToken));
+    }
+
+    internal ProviderObservationBatch ObserveBinary(RasterPreprocessResult page,ProviderPageContext context,byte[] binary,CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var raster=page.NormalizedPage;
+        var buffer=(Width:raster.PixelWidth,Height:raster.PixelHeight);
+        if((long)buffer.Width*buffer.Height!=binary.Length)throw new InvalidDataException("Raster size mismatch.");
         var regionId = $"page-{context.PageNumber:D4}-raster-region";
         var observations = new List<ObservationEntity>();
         FindAxisLines(binary, buffer.Width, buffer.Height, horizontal: true, observations, context, raster.CoordinateFrameId, regionId);
@@ -249,11 +257,12 @@ public sealed class DeterministicPrimitiveObservationProvider : IPrimitiveObserv
             cancellationToken.ThrowIfCancellationRequested();
             var aspect = component.Width / (double)Math.Max(1, component.Height);
             var density = component.Count / (double)(component.Width * component.Height);
-            var radial = RadialScore(binary, buffer.Width, component);
+            var radial = component.Width>=14 && component.Height>=14 && aspect is >=.92 and <=1.087 && density<.65
+                ? RadialScore(binary,buffer.Width,component) : 0;
             ObservationKind? kind = null;
             var primitive = string.Empty;
             var confidence = 0.0;
-            if (component.Width >= 14 && component.Height >= 14 && aspect is >= 0.72 and <= 1.38 && radial >= 0.62)
+            if (radial >= .875)
             {
                 kind = component.Quadrants == 15 ? ObservationKind.Circle : ObservationKind.Arc;
                 primitive = kind == ObservationKind.Circle ? "circle_candidate" : "arc_candidate";
@@ -280,13 +289,13 @@ public sealed class DeterministicPrimitiveObservationProvider : IPrimitiveObserv
             });
             componentIndex++;
         }
-        return Task.FromResult(new ProviderObservationBatch
+        return new ProviderObservationBatch
         {
             PageNumber = context.PageNumber,
             Modality = ObservationModality.RasterPrimitive,
             Observations = observations.OrderBy(item => item.ObservationId, StringComparer.Ordinal).ToArray(),
-            Provenance = IngestionUtilities.Provenance("deterministic-primitive", "1.0.0", context.ProviderProfile, context.DeterministicSeed)
-        });
+            Provenance = IngestionUtilities.Provenance("deterministic-primitive", "1.1.0", context.ProviderProfile, context.DeterministicSeed)
+        };
     }
 
     private static void FindAxisLines(byte[] binary, int width, int height, bool horizontal,
@@ -331,23 +340,30 @@ public sealed class DeterministicPrimitiveObservationProvider : IPrimitiveObserv
         }
     }
 
+    private static readonly (double X,double Y)[] Rays=Enumerable.Range(0,64)
+        .Select(i=>(Math.Cos(i*Math.PI/32),Math.Sin(i*Math.PI/32))).ToArray();
+
+    // Score angular support of the outside contour, independent of the outline thickness.
+    // The inner and outer probes reject filled dots, square outlines and letter-like strokes.
     private static double RadialScore(byte[] binary, int width, PixelComponent component)
     {
-        var cx = (component.Left + component.Right) / 2d;
-        var cy = (component.Top + component.Bottom) / 2d;
-        var rx = component.Width / 2d;
-        var ry = component.Height / 2d;
-        if (rx < 1 || ry < 1) return 0;
-        var ring = 0; var dark = 0;
-        for (var y = component.Top; y <= component.Bottom; y++)
-        for (var x = component.Left; x <= component.Right; x++)
+        var cx=(component.Left+component.Right)/2d;
+        var cy=(component.Top+component.Bottom)/2d;
+        var r=(component.Width+component.Height-2)/4d;
+        bool Dark(double x,double y)
         {
-            var normalized = Math.Sqrt(Math.Pow((x - cx) / rx, 2) + Math.Pow((y - cy) / ry, 2));
-            if (normalized is < 0.72 or > 1.28) continue;
-            ring++;
-            if (binary[y * width + x] != 0) dark++;
+            int i=(int)Math.Round(x),j=(int)Math.Round(y);
+            return i>=component.Left && i<=component.Right && j>=component.Top && j<=component.Bottom && binary[j*width+i]!=0;
         }
-        return ring == 0 ? 0 : dark / (double)ring;
+        int hits=0,inside=0,outside=0;
+        foreach(var (x,y) in Rays)
+        {
+            if(Dark(cx+.55*r*x,cy+.55*r*y))inside++;
+            if(Dark(cx+1.18*r*x,cy+1.18*r*y))outside++;
+            for(double offset=-1.5;offset<=1;offset+=.5)
+                if(Dark(cx+(r+offset)*x,cy+(r+offset)*y)){hits++;break;}
+        }
+        return inside>10 || outside>6 ? 0 : hits/(double)Rays.Length;
     }
 
     private static IReadOnlyDictionary<string, string> Props(params (string Key, string Value)[] values) =>

@@ -1,10 +1,10 @@
-# Download Auto SolidWorks 1127
+# Download Auto SolidWorks 1212
 
 [简体中文](download.zh-CN.md) | **English** · [README](../README.en.md)
 
-Current version: **1127**, released November 27, 2026.
+Current version: **1212**, released December 12, 2026.
 
-[Windows x64 package](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1127/auto-solidworks-1127-windows-x64.zip) · [SHA-256](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1127/auto-solidworks-1127-windows-x64.zip.sha256) · [Source ZIP](https://github.com/qdaia/Auto-SolidWorks/archive/refs/tags/v1127.zip) · [Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1127) · [Release notes](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1127)
+[Windows x64 package](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1212/auto-solidworks-1212-windows-x64.zip) · [SHA-256](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1212/auto-solidworks-1212-windows-x64.zip.sha256) · [Source ZIP](https://github.com/qdaia/Auto-SolidWorks/archive/refs/tags/v1212.zip) · [Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1212) · [Release notes](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1212)
 
 Prepare Windows x64, activated local SolidWorks, .NET 9 Windows Desktop Runtime x64 and Codex with plugin support. Verify the checksum, extract to a retained directory and run:
 

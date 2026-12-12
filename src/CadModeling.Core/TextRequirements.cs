@@ -45,7 +45,30 @@ public sealed partial class RuleBasedTextCompiler
         void Reject(string code,string message)=>diagnostics.Add(new(code,DiagnosticSeverity.Error,message,"text","使用类型化草案对每个请求的特征和明确的选择进行操作。"));
         // Common requirement audit applies after every shape parser. Adding a new template cannot bypass it.
         var fillet=Regex.IsMatch(text,@"fillet|\bround(?:ed|ing)?\b|圆角|倒圆",RegexOptions.IgnoreCase);
-        if(fillet)
+        var cornerFillet=Regex.IsMatch(text,@"四角\s*(?:做|倒)?\s*(?:r|半径)\s*\d+(?:\.\d+)?\s*(?:mm|毫米)?\s*圆角");
+        if(cornerFillet)
+        {
+            var b=plan.Acceptance.ExpectedBoundingBoxMm;
+            var radius=Regex.Match(text,@"四角\s*(?:做|倒)?\s*(?:r|半径)\s*(?<r>\d+(?:\.\d+)?)");
+            var r=double.Parse(radius.Groups["r"].Value,CultureInfo.InvariantCulture);
+            if(templateName!="rectangular_plate"||b is null||plan.Operations.LastOrDefault() is not ExtrudeBossOperation boss||
+                !double.IsFinite(r)||r<=0||2*r>=Math.Min(b.X,b.Y)||
+                Regex.IsMatch(text,@"所有|全部|全边|all\s+|fillet|倒圆")||Regex.Matches(text,"圆角").Count!=1)
+                Reject("NL_REQUIREMENT_FILLET","四角圆角需明确矩形板和单一半径，直径严格小于板的短边，不能混用全部边圆角。");
+            else
+            {
+                var corners=from x in new[]{-b.X/2,b.X/2} from y in new[]{-b.Y/2,b.Y/2}
+                    select new EntityQuery{Kind=EntityKind.Edge,FeatureId=boss.Id,Geometry=GeometryKind.Line,
+                        PositionMm=new(x,y,b.Z/2),LengthMm=b.Z,ToleranceMm=.01};
+                var op=new NativeFeatureOperation{Id="fillet_plate_corners",Name="板件四角圆角",DependsOn=[boss.Id],
+                    Options=new(){Kind=NativeFeatureKind.Fillet,RadiusMm=r,TangentPropagation=false,Selections=corners.ToArray()}};
+                var geometry=plan.Acceptance.Geometry;
+                plan=plan with {Operations=[..plan.Operations,op],Acceptance=plan.Acceptance with {
+                    ExpectedFeatures=[..plan.Acceptance.ExpectedFeatures,op.Name],
+                    Geometry=geometry with {ExpectedVolumeMm3=geometry.ExpectedVolumeMm3-(4-Math.PI)*r*r*b.Z}}};
+            }
+        }
+        else if(fillet)
         {
             var radius=Regex.Match(text,@"(?:radius|半径|\br)\s*(?<r>\d+(?:\.\d+)?)\s*(?:mm|毫米)?",RegexOptions.IgnoreCase);
             var all=Regex.IsMatch(text,@"all\s+(?:the\s+)?edges|(?:所有|全部|全)\s*(?:棱边|边缘|边)",RegexOptions.IgnoreCase);
@@ -94,11 +117,13 @@ public sealed partial class RuleBasedTextCompiler
                     foreach(var r in new[]{ForkBaseDimensionsRegex(),ForkMountingHoleDiameterRegex(),ForkMountingHoleSpacingRegex(),ForkEarOuterWidthRegex(),ForkEarGapRegex(),ForkPinHoleDiameterRegex(),ForkPinCenterHeightRegex(),ForkHeadRadiusRegex(),ForkPinToEarEndRegex(),ForkStepToBaseEndRegex(),ForkEarEndHeightRegex()})Consume(r);break;
                 case "variable_l_channel":foreach(var r in new[]{LChannelEnvelopeRegex(),LChannelLeftSectionRegex(),LChannelTransitionRegex(),LChannelRightSectionRegex()})Consume(r);break;
             }
-            if(fillet)Consume(new Regex(@"(?:radius|半径|\br)\s*(?<r>\d+(?:\.\d+)?)\s*(?:mm|毫米)?",RegexOptions.IgnoreCase));
+            if(cornerFillet)Consume(new Regex(@"四角\s*(?:做|倒)?\s*(?:r|半径)\s*(?<r>\d+(?:\.\d+)?)"));
+            else if(fillet)Consume(new Regex(@"(?:radius|半径|\br)\s*(?<r>\d+(?:\.\d+)?)\s*(?:mm|毫米)?",RegexOptions.IgnoreCase));
             if(plan.Operations.Any(o=>o.Id=="text_center_hole_cut"))Consume(TextHoleDepthRegex());
             if(plan.Operations.Any(o=>o.Id=="text_shell"))Consume(TextShellThicknessRegex());
             var remaining=new string(text.Select((c,i)=>consumed[i]?' ':c).ToArray());
             // The radius number was consumed above; retain the recognized R shorthand as part of that requirement.
+            if(cornerFillet)remaining=Regex.Replace(remaining,@"四角\s*(?:做|倒)?\s*(?:r|半径)"," ");
             if(fillet)remaining=Regex.Replace(remaining,@"\br(?=\s|$)"," ",RegexOptions.IgnoreCase);
             if(templateName is "rectangular_plate" or "cylinder"&&HoleIntentRegex().IsMatch(text)&&!hasHole)
                 Reject("NL_UNCONSUMED_HOLE","请求创建的孔在编译后的几何体中未被表示。");
@@ -108,7 +133,7 @@ public sealed partial class RuleBasedTextCompiler
                 remaining=Regex.Replace(remaining,@"\b(?:blind|depth|top)\b|盲孔|孔深(?:度)?|深(?:度)?|顶面|顶部"," ",RegexOptions.IgnoreCase);
             if(plan.Operations.Any(o=>o.Id=="text_shell"))
                 remaining=Regex.Replace(remaining,@"\b(?:shell|closed|open|top|inward|wall)\b|抽壳|壳体|封闭|闭合|顶部|顶面|开口|向内|壁厚"," ",RegexOptions.IgnoreCase);
-            remaining=Regex.Replace(remaining,@"\b(?:make|create|a|an|the|with|and|of|by|plate|rectangular|block|cylinder|diameter|height|width|length|thickness|x|mm|millimet(?:er|re)s?|center|centered|central|through|hole|all|edges?|fillet|filleted|rounded|round|radius)\b|制作|创建|生成|一个|一块|矩形|长方体|板|块|圆柱|毫米|中心|中央|通孔|直径|长(?:度)?|宽(?:度)?|高(?:度)?|厚(?:度)?|带有|带|有|和|的|所有|全部|全|棱边|边缘|边|圆角|倒圆|半径|[ø⌀]"," ",RegexOptions.IgnoreCase);
+            remaining=Regex.Replace(remaining,@"\b(?:make|create|a|an|the|with|and|of|by|plate|rectangular|block|cylinder|diameter|height|width|length|thickness|x|mm|millimet(?:er|re)s?|center|centered|central|through|hole|all|edges?|fillet|filleted|rounded|round|radius)\b|制作|创建|生成|一个|一块|矩形|安装板|长方体|板|块|圆柱|毫米|中心|中央|通孔|直径|长(?:度)?|宽(?:度)?|高(?:度)?|厚(?:度)?|带有|带|有|和|的|所有|全部|全|棱边|边缘|边|圆角|倒圆|半径|[ø⌀]"," ",RegexOptions.IgnoreCase);
             remaining=Regex.Replace(remaining,@"[\s\p{P}\p{S}]"," ").Trim();
             if(Regex.IsMatch(remaining,@"[\p{L}\p{N}]"))Reject("NL_UNCONSUMED_TEXT","未满足的文本需求："+remaining);
         }

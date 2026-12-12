@@ -122,7 +122,9 @@ public static class SourceFactAssembler
     {
         "diameter" => SourceFactKind.Diameter,
         "radius" => SourceFactKind.Radius,
-        "angle" or "chamfer" => SourceFactKind.Angle,
+        "angle" => SourceFactKind.Angle,
+        // The first value of a chamfer is a length (2 in 2×45°).
+        "chamfer" => SourceFactKind.LinearDimension,
         "count" => SourceFactKind.Count,
         "depth" => SourceFactKind.Depth,
         "thickness" => SourceFactKind.Thickness,

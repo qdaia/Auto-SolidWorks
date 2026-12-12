@@ -10,7 +10,7 @@
 
 检查点文件支持 SolidWorks 写入句柄下的只读哈希计算，保留身份核验；每次保存重开均记录 readback.json。鼠标交集后的体积在重开前后相差约 0.00655 mm³，超过原严格门槛，该检查点仍被拒绝。R4/R1 圆角后的检查点通过严格校验，可以用于恢复。没有放宽几何容差。
 
-证据目录：C:/Users/csj17/Desktop/CODEX TEST/artifacts/surface-reliability-20261001。该目录保留失败尝试及后续验证，不能把离线测试通过视为原生验收通过。
+证据目录：`artifacts/surface-reliability-20261001`。该目录保留失败尝试及后续验证，不能把离线测试通过视为原生验收通过。
 
 真实验收覆盖鼠标模型的 21 个声明校验、球面负例、Fill/Contact、Sweep/FollowPath 和平面 Offset 的创建、重建、保存重开、STEP 读回。Boundary 的弯曲 2×2 样例目前仍返回空特征，属于未通过；不承诺所有曲线网络、G1/G2 连续性、自由曲面公平性或自动修复。Gordon 仍由此前固定版本 CurvesWB/TiGL 和本地 FreeCAD/OCC 执行。
 

@@ -9,7 +9,7 @@ namespace CadModeling.Drawing.Ingestion;
 public sealed class EngineeringDrawingIngestionService : IEngineeringDrawingIngestionService
 {
     public const string ServiceName = "cad_ingest_engineering_drawing";
-    public const string ServiceVersion = "1.0.0";
+    public const string ServiceVersion = "1.1.0";
     private readonly IPdfNativeObservationProvider nativePdf;
     private readonly IPdfRasterizationProvider pdfRasterizer;
     private readonly IRasterInputProvider rasterInput;
@@ -98,18 +98,37 @@ public sealed class EngineeringDrawingIngestionService : IEngineeringDrawingInge
                     ,ViewHints = request.ViewHints.Where(h=>h.PageNumber==pageNumber).ToArray()
                 };
                 NativePdfPageObservation? native = null;
-                if (inputKind == DrawingInputKind.Pdf)
-                    native = await nativePdf.ObservePageAsync(context, token);
-                var sourceRaster = inputKind == DrawingInputKind.Pdf
-                    ? await pdfRasterizer.RenderPageAsync(context, token)
-                    : await rasterInput.LoadPageAsync(context, token);
+                var buffers=new PageBuffers();
+                RasterPage sourceRaster;
+                if(inputKind==DrawingInputKind.Pdf && nativePdf is PdfPigNativeObservationProvider &&
+                    pdfRasterizer is PdftoppmRasterizationProvider)
+                {
+                    // Independent readers. Observe both tasks even on cancellation or a renderer failure.
+                    var render=pdfRasterizer.RenderPageAsync(context,token);
+                    var vectors=Task.Run(()=>nativePdf.ObservePageAsync(context,token),token);
+                    await Task.WhenAll(render,vectors);
+                    sourceRaster=await render;
+                    native=await vectors;
+                }
+                else if(inputKind==DrawingInputKind.Pdf)
+                {
+                    native=await nativePdf.ObservePageAsync(context,token);
+                    sourceRaster=await pdfRasterizer.RenderPageAsync(context,token);
+                }
+                else sourceRaster=rasterInput is WpfRasterInputProvider wpf && preprocessor is EngineeringRasterPreprocessor
+                    ? await wpf.LoadPageAsync(context,buffers,token)
+                    : await rasterInput.LoadPageAsync(context,token);
                 EnsurePixels(sourceRaster.PixelWidth, sourceRaster.PixelHeight, request.Limits);
-                var processed = await preprocessor.PreprocessAsync(sourceRaster, request.PreprocessProfile, context, token);
+                var processed = preprocessor is EngineeringRasterPreprocessor standard
+                    ? await standard.PreprocessAsync(sourceRaster,request.PreprocessProfile,context,buffers,token)
+                    : await preprocessor.PreprocessAsync(sourceRaster, request.PreprocessProfile, context, token);
                 var batches = new List<ProviderObservationBatch>
                 {
                     await layout.ObserveAsync(processed, context, token),
                     await text.ObserveAsync(processed, context, token),
-                    await primitives.ObserveAsync(processed, context, token)
+                    primitives is DeterministicPrimitiveObservationProvider detector && buffers.Binary is {} binary
+                        ? detector.ObserveBinary(processed,context,binary,token)
+                        : await primitives.ObserveAsync(processed, context, token)
                 };
                 if (native is not null)
                     batches.Insert(0, NativeBatch(native, sourceCopy, sourceSha));
@@ -126,7 +145,9 @@ public sealed class EngineeringDrawingIngestionService : IEngineeringDrawingInge
                 WriteJsonNew(ledgerPath, processed.Ledger);
                 artifacts.Add(Artifact("preprocess-ledger", ArtifactKind.JsonDocument, ledgerPath, "application/json", pageNumber));
                 var overlayPath = Path.Combine(pageDirectory, "observation-overlay.png");
-                WriteOverlay(processed.NormalizedPage, fused.Observations, overlayPath);
+                WriteOverlay(processed.NormalizedPage, fused.Observations, overlayPath,buffers.Overlay);
+                buffers.Overlay=null;
+                buffers.Binary=null;
                 artifacts.Add(Artifact("observation-overlay", ArtifactKind.Preview, overlayPath, "image/png", pageNumber));
 
                 var frames = CoordinateFrames(pageNumber, sourceCopy, sourceRaster, processed.NormalizedPage, native);
@@ -174,7 +195,8 @@ public sealed class EngineeringDrawingIngestionService : IEngineeringDrawingInge
                 };
                 var observationPath = Path.Combine(pageDirectory, "observation.json");
                 WriteJsonNew(observationPath, observation);
-                omission.AddPage(observation, observationPath, processed, pageDirectory, token);
+                omission.AddPage(observation, observationPath, processed, pageDirectory, token,buffers.Review);
+                buffers.Review=null;
                 artifacts.Add(Artifact("observation-json", ArtifactKind.JsonDocument, observationPath, "application/json", pageNumber));
                 var providers = batches.Select(batch => batch.Provenance).Append(processed.Provenance)
                     .Concat(InputProviderProvenance(inputKind, request.ProviderProfile, request.DeterministicSeed))
@@ -352,9 +374,9 @@ public sealed class EngineeringDrawingIngestionService : IEngineeringDrawingInge
         };
     }
 
-    private static void WriteOverlay(RasterPage page, IReadOnlyList<ObservationEntity> observations, string path)
+    private static void WriteOverlay(RasterPage page, IReadOnlyList<ObservationEntity> observations, string path,RasterBuffer? pixels)
     {
-        var buffer = RasterBuffer.Load(page.ImagePath);
+        var buffer = pixels ?? RasterBuffer.Load(page.ImagePath);
         foreach (var observation in observations.Take(3000))
         {
             var points = observation.Geometry.Where(point => point.CoordinateFrameId == page.CoordinateFrameId).ToArray();
@@ -384,11 +406,11 @@ public sealed class EngineeringDrawingIngestionService : IEngineeringDrawingInge
         PageNumber = pageNumber
     };
 
+    private static readonly JsonSerializerOptions IndentedJson=new(DrawingContractJson.Options){WriteIndented=true};
     private static void WriteJsonNew<T>(string path, T value)
     {
         using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        using var writer = new StreamWriter(stream, new System.Text.UTF8Encoding(false));
-        writer.Write(DrawingContractJson.Serialize(value));
+        JsonSerializer.Serialize(stream,value,IndentedJson);
     }
 
     private static void ValidateRequest(DrawingIngestionRequest request)
@@ -441,7 +463,7 @@ public sealed class EngineeringDrawingIngestionService : IEngineeringDrawingInge
     private static string ConfigurationHash(DrawingIngestionRequest request) => IngestionUtilities.Sha256Text(JsonSerializer.Serialize(new
     {
         request.PageNumbers, request.RenderDpi, request.PreprocessProfile, request.ProviderProfile, request.DeterministicSeed, request.Limits, request.ViewHints,
-        textRecognitionMode = AgentVisionTextObservationProvider.Revision
+        ServiceVersion, textRecognitionMode = AgentVisionTextObservationProvider.Revision
     }, DrawingContractJson.Options));
     private static string CreateVersionedOutputDirectory(string root, string sourceName, string sha)
     {

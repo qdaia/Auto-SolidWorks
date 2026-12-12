@@ -17,12 +17,16 @@ public sealed class WpfRasterInputProvider : IRasterInputProvider
     }
 
     public Task<RasterPage> LoadPageAsync(ProviderPageContext context, CancellationToken cancellationToken = default)
+        => LoadPageAsync(context,null,cancellationToken);
+
+    internal Task<RasterPage> LoadPageAsync(ProviderPageContext context, PageBuffers? buffers, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var frameIndex = context.InputKind == DrawingInputKind.Tiff ? context.PageNumber - 1 : 0;
         var buffer = RasterBuffer.Load(context.SourcePath, frameIndex);
         var path = Path.Combine(context.PageArtifactDirectory, "source-page.png");
         buffer.SavePng(path);
+        if(buffers is not null)buffers.Review=buffer;
         return Task.FromResult(new RasterPage
         {
             PageNumber = context.PageNumber,
@@ -65,7 +69,7 @@ public sealed class PdftoppmRasterizationProvider : IPdfRasterizationProvider
         var path = prefix + ".png";
         if (result.ExitCode != 0 || !File.Exists(path))
             throw new InvalidDataException($"PDF 网格化失败，退出代码{result.ExitCode}：{result.StandardError.Trim()}");
-        var buffer = RasterBuffer.Load(path);
+        var buffer = RasterBuffer.Dimensions(path);
         return new()
         {
             PageNumber = context.PageNumber,

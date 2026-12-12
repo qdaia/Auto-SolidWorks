@@ -47,3 +47,22 @@ var evidenceDirectory=Path.Combine(noEvidenceRoot,"skills","auto-solidworks","re
 Directory.CreateDirectory(evidenceDirectory);
 File.WriteAllText(Path.Combine(evidenceDirectory,"current-native-evidence.json"),"""{"schema_version":1,"runtime_version":"older-version"}""");
 Check(CapabilityEvidence.Read(noEvidenceRoot,"new-version")["status"]!.GetValue<string>()=="stale_or_unverifiable","wrong native evidence version is a structured stale result, not a tool exception");
+
+CompilationResult TextPart(string value)=>new RuleBasedTextCompiler().Compile(value,Path.Combine(Path.GetTempPath(),"mechanical-text.sldprt"));
+var sleeve=TextPart("带法兰轴套 外径40 内径24 总长60 法兰外径60 法兰厚度8").Plan!;
+Check(sleeve.Verification.CylinderGroups.Count==3 && sleeve.Operations.Count==6 &&
+    Math.Abs(sleeve.Acceptance.Geometry.ExpectedVolumeMm3!.Value-Math.PI*19360)<1e-7,"flanged sleeve, three walls and annular volume");
+Check(TextPart("轴套 外径Φ40 内径Φ24 长60").Plan!.Verification.CylinderGroups.Count==2,"sleeve wall checks");
+var grid=TextPart("120×80×12 孔板，3列2行 Φ6通孔，列距40 行距50，居中").Plan!;
+var axes=grid.Verification.CylinderGroups.Single().AxisStartsMm;
+Check(axes.Count==6 && axes.Any(a=>a.X==0 && a.Y==25) && axes.Any(a=>a.X==-40 && a.Y==-25),"grid centering for odd and even counts");
+Check(TextPart("100×70×10 mm 安装板，四角4-Φ8通孔，孔距80×50").Plan!.Verification.CylinderGroups.Single().AxisStartsMm.Count==4,"explicit corner pitch");
+var rounded=TextPart("创建一个 80 × 50 × 10 mm 的矩形安装板，中心有直径 10 mm 的通孔，四角做 R2 圆角。").Plan!;
+Check(rounded.Operations.OfType<NativeFeatureOperation>().Single().Options.Selections.Count==4 &&
+    rounded.Verification.CylinderGroups.Single().DiameterMm==10 &&
+    Math.Abs(rounded.Acceptance.Geometry.ExpectedVolumeMm3!.Value-(40000-250*Math.PI-40*(4-Math.PI)))<1e-7,"README plate, center bore and four vertical fillet edges");
+foreach(var invalid in new[]{"轴套 外径40 内径40 长60","带法兰轴套 外径40 内径24 总长60 法兰外径60 法兰厚度60",
+    "轴套 外径40 内径24 长度60 键槽宽5","100×70×10板，四角4-Φ8通孔，孔距92×50","100×70×10板，四角4-Φ8通孔，孔距8×50",
+    "100×70×10板，四角4-Φ8通孔","100×70×10板，3列2行Φ8通孔，列距20 行距25",
+    "100×70×10板，中心Φ10通孔，四角R35圆角","100×70×10板，中心Φ10通孔，四角R5圆角，所有边圆角"})
+    Check(!TextPart(invalid).Success,"reject incomplete or inconsistent dimensions "+invalid);

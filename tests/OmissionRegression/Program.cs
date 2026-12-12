@@ -24,6 +24,10 @@ var originalHash=DrawingPlanValidation.FileHash(source);
 // Raw source contains four holes. This tests downstream missing-detector handling, not detector accuracy.
 var service=new EngineeringDrawingIngestionService(text:new FixtureText(),primitives:new OuterContourOnly());
 var input=new DrawingIngestionRequest{InputPath=source,ArtifactRoot=Path.Combine(root,"ingestion")};
+var standard=await new EngineeringDrawingIngestionService().IngestAsync(input);
+var round=standard.Pages.Single().Observation.Observations.Where(o=>o.Kind==ObservationKind.Circle &&
+    o.Geometry[2].X-o.Geometry[0].X>80).ToArray();
+Check(round.Length==4 && round.All(o=>o.EvidenceStatus==EvidenceStatus.Candidate),"thin circles detected without promoting them to holes");
 var ingested=await service.IngestAsync(input);
 Save("ingestion.json",ingested);
 Check(ingested.Outcome!=IngestionOutcome.Rejected,"real raster ingestion returns omission evidence");

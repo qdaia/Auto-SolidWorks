@@ -1,10 +1,10 @@
-# 下载 Auto SolidWorks 1127
+# 下载 Auto SolidWorks 1212
 
 **简体中文** | [English](download.en.md) · [返回 README](../README.md)
 
-当前版本：**1127**，发布日期：2026年11月27日。
+当前版本：**1212**，发布日期：2026年12月12日。
 
-[Windows x64 安装包](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1127/auto-solidworks-1127-windows-x64.zip) · [SHA-256](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1127/auto-solidworks-1127-windows-x64.zip.sha256) · [源码包](https://github.com/qdaia/Auto-SolidWorks/archive/refs/tags/v1127.zip) · [Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1127) · [更新说明](release-1127.zh-CN.md)
+[Windows x64 安装包](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1212/auto-solidworks-1212-windows-x64.zip) · [SHA-256](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1212/auto-solidworks-1212-windows-x64.zip.sha256) · [源码包](https://github.com/qdaia/Auto-SolidWorks/archive/refs/tags/v1212.zip) · [Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1212) · [更新说明](release-1212.zh-CN.md)
 
 准备 Windows x64、已激活的本机 SolidWorks、.NET 9 Windows Desktop Runtime x64 和支持插件的 Codex。核对SHA-256，解压到长期保留的目录后运行：
 

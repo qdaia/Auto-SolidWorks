@@ -17,6 +17,19 @@ Check(EngineeringDimensionParser.Extract([text with{EvidenceStatus=EvidenceStatu
     "text extraction cannot certify dimension attachment");
 Check(EngineeringDimensionParser.Extract([text with{RawLiteral="90°"}]).Single().DimensionKind=="angle","angle unit preserved");
 Check(EngineeringDimensionParser.Extract([text with{RawLiteral="R12.50"}]).Single().DimensionKind=="radius","radius prefix preserved");
+DimensionObservation? Parse(string literal)=>EngineeringDimensionParser.Extract([text with {RawLiteral=literal}]).SingleOrDefault();
+Check(Parse("４－Φ８，５通孔") is {DimensionKind:"diameter",Count:4,CandidateNumericValue:8.5,RawLiteral:"４－Φ８，５通孔"},"full-width diameter retains source and multiplicity");
+Check(Parse("⌀25H7") is {DimensionKind:"diameter",CandidateNumericValue:25} && Parse("Ø10 THRU")?.CandidateNumericValue==10,"fit and through-hole nominal dimensions");
+Check(Parse("M12×1,75") is {DimensionKind:"thread",SecondaryValue:1.75},"thread pitch with decimal comma");
+Check(Parse("12±0.02") is {CandidateNumericValue:12,RawLiteral:"12±0.02"},"symmetric tolerance does not change nominal");
+Check(Parse("4×C0.8") is {Count:4,DimensionKind:"chamfer",CandidateNumericValue:.8},"chamfer multiplicity");
+var bevel=Parse("2×45°")!;
+var fact=SourceFactAssembler.Assemble(new string('a',64),[new(){DimensionObservations=[bevel]}],"test","1",new string('b',64),DateTimeOffset.UnixEpoch).Facts.Single();
+Check(bevel.SecondaryValue==45 && fact.Unit==MeasurementUnit.Millimeter && fact.NumericValue==null,"chamfer leg is a candidate length, not an angle");
+Check(new[]{"A3","1:2","10x20","Ø8°","Ø1,2,3","0-Φ8","R5x10","Ø9H99"}.All(s=>Parse(s)==null),"reject unsupported or ambiguous single-value dimensions");
+var longLine=same with {ObservationId="long",Geometry=[Point("pdf",-200,5),Point("pdf",200,5)]};
+var farLine=same with {ObservationId="far",Geometry=[Point("pdf",100,5),Point("pdf",200,5)]};
+Check(EngineeringDimensionParser.Extract([text,same,foreign,longLine,farLine]).Single().NearbyGeometryObservationIds.SequenceEqual(new[]{"long","pdf-line"}),"nearest segment interior, bounded endpoints and frame isolation");
 if(args.Length>0)
 {
     var root=Path.GetFullPath(args[0]);var provider=new PdfPigNativeObservationProvider();

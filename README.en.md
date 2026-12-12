@@ -1,14 +1,24 @@
 # Auto SolidWorks
 
-**Version 1127 · 2026-11-27 · Windows x64 · Codex / MCP**
+**Version 1212 · 2026-12-12 · Windows x64 · Codex / MCP**
 
 Turn drawings and dimensions into parametric models in local SolidWorks. Four default stages: **recognition → dimension binding → compile → model**, ending with a saved native file.
 
 [简体中文](README.md) | **English**
 
-[Download the unified Windows package](docs/download.en.md) · [Release notes](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1127)
+[Download the unified Windows package](docs/download.en.md) · [Release notes](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1212)
 
-The lite edition exposes eight tools. One Windows package selects among 11 executor builds for 2018–2026. See the [release notes](docs/release-1127.zh-CN.md) for the validation scope.
+Auto SolidWorks 1212 exposes eight tools. One Windows package selects among 11 executor builds for 2018–2026. See the [release notes](docs/release-1212.zh-CN.md) for the validation scope.
+
+## Three-lug bracket
+
+**Modeling time · Under 5 minutes for this example**
+
+The time above refers to the original example. Version 1212 used the same dimensioned draft to rebuild the hub, three lugs and through bore in SolidWorks 2025 SP0.
+
+| ① Hub and stepped openings | ② Three lugs and holes | ③ Ø20 through bore |
+| :---: | :---: | :---: |
+| ![Hub](docs/examples/three-lug-bracket/01-hub.png) | ![Lugs](docs/examples/three-lug-bracket/02-lugs.png) | ![Finished bracket](docs/examples/three-lug-bracket/03-bore.png) |
 
 ## From input to deliverable
 
@@ -45,7 +55,7 @@ Engineering drawing PDF: `docs/examples/hollow-shaft/drawing.pdf`
 ## Quick start
 
 1. Prepare Windows x64, an activated local SolidWorks installation, [.NET 9 Windows Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/9.0), and Codex with plugin support.
-2. Download and extract the [1127 Windows package](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1127/auto-solidworks-1127-windows-x64.zip). Run this command in the extracted directory:
+2. Download and extract the [1212 Windows package](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1212/auto-solidworks-1212-windows-x64.zip). Run this command in the extracted directory:
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -62,8 +72,8 @@ The installer prefers the CLI bundled with the Codex desktop app and prepares In
 CAD execution, native files and geometry checks run locally. Users install and license SolidWorks. The selected model interprets images and PDF pages. PDF rasterization dependencies can be configured as needed.
 
 <!-- AUTO-SOLIDWORKS-CONTRACT:BEGIN -->
-Local version: `1127`; revision: `source-four-stage-2`. Four default stages: recognition, dimension binding, compile, model. Retains real parameter/unit/source endpoint checks and native save. Removes mandatory review ledgers, material probes, previews and separate delivery review. Explicit legacy revisions retain their original rules. No full drawing/BREP/GDT equivalence claim. See [capability manifest](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json).
-<!-- Capability manifest SHA256: da5b1c411b6abd4f0eba30d326d137f777bbefb1e8dcdd33fd84db58d5010694 -->
+Local version: `1212`; revision: `source-four-stage-2`. Four default stages: recognition, dimension binding, compile, model. Retains real parameter/unit/source endpoint checks and native save. Removes mandatory review ledgers, material probes, previews and separate delivery review. Explicit legacy revisions retain their original rules. No full drawing/BREP/GDT equivalence claim. See [capability manifest](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json).
+<!-- Capability manifest SHA256: c9e5ce25b2f1c2b06ffb46d149dce7039dddcdaac27918865cecaf91b8c3f21e -->
 <!-- AUTO-SOLIDWORKS-CONTRACT:END -->
 
 [Basic examples](plugins/auto-solidworks/skills/auto-solidworks/basic-examples.md)

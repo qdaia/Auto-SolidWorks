@@ -127,8 +127,32 @@ public sealed class CompactModelingTools
         return CompactResponses.Present(artifacts,await ModelingTools.BuildModel(workflow,validator,ir,dryRun,cancellationToken),responseDetail);
     }
 
+    private static IEnumerable<object> DimensionHints(PageIngestionResult page)
+    {
+        var observation=page.Observation;
+        if(observation.DimensionObservations.Count==0)yield break;
+        var labels=observation.Observations.Where(o=>o.Kind==ObservationKind.Text).ToLookup(o=>o.ObservationId);
+        var frame=$"page-{page.PageNumber:D4}-normalized-pixel";
+        double[]? Bounds(ObservationEntity? label)
+        {
+            if(label is null || label.Geometry.Count==0)return null;
+            double left=double.PositiveInfinity,top=left,right=double.NegativeInfinity,bottom=right;
+            foreach(var point in label.Geometry)
+            {
+                if(!DrawingOmissionInventoryBuilder.TryTransform(point,frame,observation.Transforms,out var p)
+                    || !double.IsFinite(p.X+p.Y))return null;
+                left=Math.Min(left,p.X);top=Math.Min(top,p.Y);right=Math.Max(right,p.X);bottom=Math.Max(bottom,p.Y);
+            }
+            return [Math.Floor(left),Math.Floor(top),Math.Ceiling(right),Math.Ceiling(bottom)];
+        }
+        foreach(var d in observation.DimensionObservations)
+            yield return new {page=page.PageNumber,literal=d.RawLiteral,kind=d.DimensionKind,value=d.CandidateNumericValue,
+                count=d.Count,secondary=d.SecondaryValue,conflict=d.EvidenceStatus==EvidenceStatus.Conflict,
+                bounds_px=Bounds(labels[d.SourceObservationId].FirstOrDefault()),id=d.SourceObservationId};
+    }
+
     [McpServerTool(Name="cad_read_drawing",ReadOnly=false,Destructive=false,Idempotent=false,OpenWorld=false,UseStructuredContent=true)]
-    [Description("准备图片或 PDF 的原图、局部图及尺寸证据。返回工作区和草案填写提示。")]
+    [Description("准备图片或 PDF 的原图、局部图及尺寸证据。返回候选标注、圆形位置和工作区，须核对原图。")]
     public static async Task<object> ReadDrawing(IEngineeringDrawingIngestionService service,CompactArtifactStore artifacts,string inputPath,
         string? artifactRoot=null,int[]? pageNumbers=null,int renderDpi=300,JsonElement? viewHints=null,string responseDetail="summary",CancellationToken cancellationToken=default,
         bool prepareReview=true,bool prepareBindingWorkspace=true,JsonElement? bindingCrops=null)
@@ -138,6 +162,22 @@ public sealed class CompactModelingTools
         var presented = CompactResponses.Present(artifacts,result,responseDetail);
         if (!prepareReview) return presented;
         var node = JsonSerializer.SerializeToNode(presented,ModelingIrJson.Options)!.AsObject();
+        if(result.Pages.Count>0)
+        {
+            var dimensions=result.Pages.Sum(p=>p.Observation.DimensionObservations.Count);
+            var circles=result.Pages.SelectMany(p=>p.Observation.Observations
+                .Where(o=>o.Kind==ObservationKind.Circle && o.Geometry.Count==4 &&
+                    o.CandidateProperties.GetValueOrDefault("modality")=="raster_primitive")
+                .Select(o=>new {page=p.PageNumber, x=(o.Geometry[0].X+o.Geometry[2].X)/2,
+                    y=(o.Geometry[0].Y+o.Geometry[2].Y)/2, width=o.Geometry[2].X-o.Geometry[0].X+1,
+                    height=o.Geometry[2].Y-o.Geometry[0].Y+1})).ToArray();
+            node["drawing_hints"]=JsonSerializer.SerializeToNode(new {
+                status="candidates_only",dimension_count=dimensions,
+                dimensions=result.Pages.SelectMany(DimensionHints).Take(32),
+                raster_circle_count=circles.Length,raster_circles_px=circles.Take(24),
+                note="候选标注最多列32项，圆形最多24项。标注框按左、上、右、下排列，坐标均为原页左上角起算的像素。须核对原图、端点、公差和视图，不能将圆形直接认定为孔或将像素当作毫米。"
+            },ModelingIrJson.Options);
+        }
         if (result.Outcome == IngestionOutcome.Rejected || result.OmissionInventoryPath is null || result.OmissionInventorySha256 is null)
         {
             node["review_workspace_status"] = "not_prepared";
