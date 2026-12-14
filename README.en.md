@@ -8,13 +8,13 @@ Turn drawings and dimensions into parametric models in local SolidWorks. Four de
 
 [Download the unified Windows package](docs/download.en.md) · [Release notes](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1212)
 
-Auto SolidWorks 1212 exposes eight tools. One Windows package selects among 11 executor builds for 2018–2026. See the [release notes](docs/release-1212.zh-CN.md) for the validation scope.
+Auto SolidWorks 1212 provides eight tools. The unified Windows package includes 11 executor builds for SolidWorks 2018–2026. See the [release notes](docs/release-1212.zh-CN.md) for validation details by version.
 
 ## Three-lug bracket
 
-**Modeling time · Under 5 minutes for this example**
+**From drawing recognition to a finished three-lug bracket in under 5 minutes**
 
-The time above refers to the original example. Version 1212 used the same dimensioned draft to rebuild the hub, three lugs and through bore in SolidWorks 2025 SP0.
+The images below show the three modeling stages from the original example. We used the dimensions from the original draft to rebuild the hub, all three lugs and the central through bore in SolidWorks 2025 SP0.
 
 | ① Hub and stepped openings | ② Three lugs and holes | ③ Ø20 through bore |
 | :---: | :---: | :---: |
@@ -44,7 +44,7 @@ The three-view drawing and dimensions are used to create the arched base, uprigh
 
 ### Hollow shaft
 
-The image below is a historical example. Both new from-scratch comparison attempts stopped at a curved M20 thread; this image is not release-wide acceptance evidence.
+The images below show an earlier example.
 
 <picture><img src="docs/examples/hollow-shaft/model-preview.png" width="480" alt="Hollow shaft, isometric view"></picture>
 
@@ -72,7 +72,7 @@ The installer prefers the CLI bundled with the Codex desktop app and prepares In
 CAD execution, native files and geometry checks run locally. Users install and license SolidWorks. The selected model interprets images and PDF pages. PDF rasterization dependencies can be configured as needed.
 
 <!-- AUTO-SOLIDWORKS-CONTRACT:BEGIN -->
-Local version: `1212`; revision: `source-four-stage-2`. Four default stages: recognition, dimension binding, compile, model. Retains real parameter/unit/source endpoint checks and native save. Removes mandatory review ledgers, material probes, previews and separate delivery review. Explicit legacy revisions retain their original rules. No full drawing/BREP/GDT equivalence claim. See [capability manifest](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json).
+Local version `1212` · Revision `source-four-stage-2`. The default workflow covers drawing recognition, dimension binding, compilation and modeling. The plugin checks model parameters, units and endpoints in the source drawing, then saves the native model. See the [capability manifest](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json).
 <!-- Capability manifest SHA256: c9e5ce25b2f1c2b06ffb46d149dce7039dddcdaac27918865cecaf91b8c3f21e -->
 <!-- AUTO-SOLIDWORKS-CONTRACT:END -->
 

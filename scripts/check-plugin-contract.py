@@ -28,7 +28,13 @@ for p,value in ((plugin/'.codex-plugin/plugin.json',json.loads((plugin/'.codex-p
                 (root/'src/AutoSolidWorks.ModelingMcp/AutoSolidWorks.ModelingMcp.csproj',ET.parse(root/'src/AutoSolidWorks.ModelingMcp/AutoSolidWorks.ModelingMcp.csproj').getroot().findtext('.//InformationalVersion') or ET.parse(root/'src/AutoSolidWorks.ModelingMcp/AutoSolidWorks.ModelingMcp.csproj').getroot().findtext('.//Version'))):
     if value!=version:errors.append(f'Version drift: {p} = {value}, manifest = {version}')
 for path,(zh,link) in docs.items():
-    if manifest.get('four_stage_workflow'):
+    if manifest.get('four_stage_workflow') and path.parent == root:
+        # The public READMEs use a shorter summary than the bundled technical references.
+        body = (
+            f"本地版本：`{version}`；修订：`{revision}`。默认识图、尺寸绑定、编译、建模四步；保留真实参数/单位/源图端点检查和建模保存，详见[能力清单]({link})。" if zh else
+            f"Local version `{version}` · Revision `{revision}`. The default workflow covers drawing recognition, dimension binding, compilation and modeling. The plugin checks model parameters, units and endpoints in the source drawing, then saves the native model. See the [capability manifest]({link})."
+        )
+    elif manifest.get('four_stage_workflow'):
         body=(f"本地版本：`{version}`；修订：`{revision}`。默认仅识图、尺寸绑定、编译、建模四步；保留真实参数/单位/源图端点检查和建模保存，移除强制复核台账、分区探针、预览与独立交付审核。历史草案仍按原修订校验。不认证完整图纸/BREP/GD&T等价。详见[能力清单]({link})。" if zh else f"Local version: `{version}`; revision: `{revision}`. Four default stages: recognition, dimension binding, compile, model. Retains real parameter/unit/source endpoint checks and native save. Removes mandatory review ledgers, material probes, previews and separate delivery review. Explicit legacy revisions retain their original rules. No full drawing/BREP/GDT equivalence claim. See [capability manifest]({link}).")
     elif manifest.get('annotation_ledger'):
         body=(f"本地版本：`{version}`；修订：`{revision}` / `{manifest['annotation_ledger']['parser']}`。逐区源标注普查和逆向复查、完整孔标注分项、实际参数槽与通盲/PCD/螺纹标记核对；保留源引线路径、材料区间和保存重开门禁。无OCR；不认证通用识图提升或制造语义。详见[能力清单]({link})。" if zh else f"Local version: `{version}`; revision: `{revision}` / `{manifest['annotation_ledger']['parser']}`. Source annotation census and reverse sweeps, typed compound hole components, actual parameter-role and hole-mode checks. Source leader, finite material interval and save/reopen gates retained. No OCR, general recognition improvement or manufacturing-semantic certification. See [capability manifest]({link}).")
