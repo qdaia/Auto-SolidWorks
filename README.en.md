@@ -20,14 +20,6 @@ The images below show the three modeling stages from the original example. We us
 | :---: | :---: | :---: |
 | ![Hub](docs/examples/three-lug-bracket/01-hub.png) | ![Lugs](docs/examples/three-lug-bracket/02-lugs.png) | ![Finished bracket](docs/examples/three-lug-bracket/03-bore.png) |
 
-## Native drawings
-
-> Create an A3 drawing of the saved three-lug bracket with drawing number EX-03. Include three orthographic views, an isometric view, technical notes and a title block. Save both SLDDRW and PDF files.
-
-![A3 drawing of the three-lug bracket exported from SolidWorks](docs/examples/three-lug-bracket/04-drawing-a3.png)
-
-Choose A0 for a general assembly drawing. Assembly drawings support a top-level bill of materials, balloons for visible components and the option to hide covers in orthographic views. Drawing export uses local GB templates. Review and complete dimensions and tolerances before manufacturing.
-
 ## From input to deliverable
 
 Provide an engineering image, PDF or explicit dimensions. The plugin turns the input into an inspectable modeling plan and executes it through local SolidWorks. Continue by editing driving dimensions, checking geometry and assembly relationships, and saving editable native files.
@@ -57,8 +49,6 @@ The images below show an earlier example.
 <picture><img src="docs/examples/hollow-shaft/model-preview.png" width="480" alt="Hollow shaft, isometric view"></picture>
 
 <picture><source srcset="docs/examples/hollow-shaft/drawing-preview.svg" type="image/svg+xml"><img src="docs/examples/hollow-shaft/drawing-preview.png" width="1200" alt="Hollow shaft engineering drawing, vector PDF preview"></picture>
-
-Engineering drawing PDF: `docs/examples/hollow-shaft/drawing.pdf`
 
 ## Quick start
 
