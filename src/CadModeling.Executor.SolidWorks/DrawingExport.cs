@@ -20,8 +20,11 @@ internal sealed partial class SolidWorksComExecutor
         try
         {
             DrawingExportValidation.ValidateOutputs(request);
-            var layout=DrawingLayoutPlanner.Create(request.Layout);
-            var paper=(int)swDwgPaperSizes_e.swDwgPapersUserDefined;
+            var layout=request.Plan();
+            var options=request.Layout==null ? request.Sheet??new EngineeringSheet() : null;
+            var info=new SheetInfo();
+            var paper=options==null ? (int)swDwgPaperSizes_e.swDwgPapersUserDefined :
+                (int)(options.Paper=="A0"?swDwgPaperSizes_e.swDwgPaperA0size:swDwgPaperSizes_e.swDwgPaperA3size);
             cancellationToken.ThrowIfCancellationRequested();
             var isAssembly=Path.GetExtension(request.InputPath).Equals(".sldasm",StringComparison.OrdinalIgnoreCase);
             if(!File.Exists(request.InputPath)||(!isAssembly&&!Path.GetExtension(request.InputPath).Equals(".sldprt",StringComparison.OrdinalIgnoreCase)))
@@ -43,7 +46,7 @@ internal sealed partial class SolidWorksComExecutor
             stage="inspection";
             // Read without rebuilding the open source. The general inspector deliberately
             // rejects open documents; drawing export owns/borrows this document already.
-            var dimensions=ReadDrawingSourceDimensions(source);
+            var dimensions=options==null ? ReadDrawingSourceDimensions(source) : Array.Empty<ModelDimension>();
             var components=isAssembly?(((IAssemblyDoc)source).GetComponents(false) as object[]??[]).Cast<IComponent2>().ToArray():[];
             var componentHashes=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
             foreach(var component in components)
@@ -53,9 +56,9 @@ internal sealed partial class SolidWorksComExecutor
                 if(string.IsNullOrWhiteSpace(path)||!File.Exists(path)||component.GetModelDoc2() is not IModelDoc2 componentModel)
                     throw new IOException($"绘制需要已解决并保存的组件：{component.Name2}");
                 if(componentModel.GetSaveFlag()) throw new IOException($"组件有未保存的更改:{component.Name2}");
-                componentHashes.TryAdd(path,DrawingSourceHash(path));
+                if(!componentHashes.ContainsKey(path)) componentHashes.Add(path,DrawingSourceHash(path));
             }
-            var template=request.TemplatePath??FindDrawingTemplate(app);
+            var template=request.TemplatePath??FindDrawingTemplate(app,options?.Paper??"A3");
             if(!Path.IsPathFullyQualified(template)||!File.Exists(template)||!Path.GetExtension(template).Equals(".drwdot",StringComparison.OrdinalIgnoreCase))
                 throw new IOException("需要一个现有的绝对 .drwdot 模板。");
             var modelViewNames=(string[])source.GetModelViewNames();
@@ -66,37 +69,57 @@ internal sealed partial class SolidWorksComExecutor
             foreach(var toggle in new[]{swUserPreferenceToggle_e.swDisplayAxes,swUserPreferenceToggle_e.swDisplayTemporaryAxes,swUserPreferenceToggle_e.swDisplayPlanes})
                 document.Extension.SetUserPreferenceToggle((int)toggle,(int)swUserPreferenceOption_e.swDetailingNoOptionSpecified,false);
             var sheet=(ISheet)drawing.GetCurrentSheet(); sheet.SetName(GeneratedChineseText.ViewsSheet);
-            if(!drawing.SetupSheet6(GeneratedChineseText.ViewsSheet,paper,(int)swDwgTemplates_e.swDwgTemplateNone,
+            if(options==null && !drawing.SetupSheet6(GeneratedChineseText.ViewsSheet,paper,(int)swDwgTemplates_e.swDwgTemplateNone,
                 1,1,layout.FirstAngle,"",layout.Width,layout.Height,"",true,0,0,0,0,0,0)) throw new IOException("绘制图纸设置失败。");
+            if(options!=null)
+            {
+                stage="读取 GB 图框";
+                var props=(double[])sheet.GetProperties2();
+                if(props[4]==0 || Math.Abs(props[5]-layout.Width)>.00001 || Math.Abs(props[6]-layout.Height)>.00001)
+                    throw new IOException($"请选择与 {options.Paper} 幅面一致的第一角投影 GB 工程图模板。");
+                foreach(var toggle in new[]{swUserPreferenceToggle_e.swDisplayOrigins,swUserPreferenceToggle_e.swDisplaySketches,swUserPreferenceToggle_e.swDisplayReferencePoints})
+                    document.SetUserPreferenceToggle((int)toggle,false);
+            }
             var specs=layout.Views.Select(v=>(v.Name,"*"+v.Name,v.X,v.Y));
             var views=new List<(IView View,string Name,string Orientation,double X,double Y)>();
             foreach(var (name,orientation,x,y) in specs)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 stage="创建视图";
-            var chinese=name switch {"Front"=>"*前视","Top"=>"*上视","Left"=>"*左视","Right"=>"*右视","Bottom"=>"*下视","Back"=>"*后视",_=>"*等轴测"};
+                var chinese=name switch {"Front"=>"*前视","Top"=>"*上视","Left"=>"*左视","Right"=>"*右视","Bottom"=>"*下视","Back"=>"*后视",_=>"*等轴测"};
                 var nativeOrientation=modelViewNames.FirstOrDefault(n=>n.Equals(orientation,StringComparison.OrdinalIgnoreCase)||n.Equals(chinese,StringComparison.Ordinal))
                     ??throw new IOException($"标准{name}视图未找到。可用：{string.Join(", ",modelViewNames)}");
                 var view=(IView?)drawing.CreateDrawViewFromModelView3(request.InputPath,nativeOrientation,x,y,0)
                     ??throw new IOException($"无法创建{name}视图 ({nativeOrientation}).");
                 view.SetName2(GeneratedChineseText.ViewName(name));view.UseSheetScale=0;view.ScaleDecimal=1;
-                view.SetDisplayMode3(false,(int)(name=="Isometric"?swDisplayMode_e.swHIDDEN:swDisplayMode_e.swHIDDEN_GREYED),false,true);
+                view.SetDisplayMode3(false,(int)(options!=null||name=="Isometric"?swDisplayMode_e.swHIDDEN:swDisplayMode_e.swHIDDEN_GREYED),false,true);
                 views.Add((view,GeneratedChineseText.ViewName(name),orientation,x,y));
             }
             document.ForceRebuild3(false);
-            var fit=views.Min(v=> {var o=(double[])v.View.GetOutline();return v.View.ScaleDecimal*Math.Min((layout.CellWidth-.02)/Math.Max(o[2]-o[0],.001),(layout.CellHeight-.02)/Math.Max(o[3]-o[1],.001));});
-            var scales=new[]{.05,.1,.125,.2,.25,.5,.75,1,1.25,1.5,2,4,5,10};
-            var scale=scales.Where(s=>s<=fit).DefaultIfEmpty(fit*.9).Max();
-            foreach(var v in views) {v.View.ScaleDecimal=scale;v.View.Position=new double[]{v.X,v.Y,0};}
-            document.ClearSelection2(true);
-            drawing.ActivateView(GeneratedChineseText.ViewName("Front"));
-            stage="导入标注";
-            drawing.InsertModelAnnotations3((int)swImportModelItemsSource_e.swImportModelItemsFromEntireModel,
-                (int)(swInsertAnnotation_e.swInsertDimensionsMarkedForDrawing|swInsertAnnotation_e.swInsertDimensionsNotMarkedForDrawing),true,false,true,false);
-            document.ForceRebuild3(false);
-            stage="列出绘图尺寸";
             var imported=new HashSet<string>(StringComparer.Ordinal);
             var placedDimensions=new List<DrawingViewDimension>();
+            double scale=1;
+            if(options!=null)
+            {
+                stage="生成原生工程图";
+                ComposeSheet(app,document,drawing,sheet,views.ToDictionary(v=>v.Orientation.TrimStart('*'),v=>v.View),
+                    options,request.InputPath,isAssembly,info);
+            }
+            else
+            {
+                var fit=views.Min(v=> {var o=(double[])v.View.GetOutline();return v.View.ScaleDecimal*Math.Min((layout.CellWidth-.02)/Math.Max(o[2]-o[0],.001),(layout.CellHeight-.02)/Math.Max(o[3]-o[1],.001));});
+                var scales=new[]{.05,.1,.125,.2,.25,.5,.75,1,1.25,1.5,2,4,5,10};
+                scale=scales.Where(s=>s<=fit).DefaultIfEmpty(fit*.9).Max();
+                foreach(var v in views) {v.View.ScaleDecimal=scale;v.View.Position=new double[]{v.X,v.Y,0};}
+                document.ClearSelection2(true);
+                drawing.ActivateView(GeneratedChineseText.ViewName("Front"));
+                stage="导入标注";
+                drawing.InsertModelAnnotations3((int)swImportModelItemsSource_e.swImportModelItemsFromEntireModel,
+                    (int)(swInsertAnnotation_e.swInsertDimensionsMarkedForDrawing|swInsertAnnotation_e.swInsertDimensionsNotMarkedForDrawing),true,false,true,false);
+                document.ForceRebuild3(false);
+                stage="列出绘图尺寸";
+            }
+            stage="枚举原生标注";
             foreach(var v in views)
             {
                 document.ClearSelection2(true);
@@ -106,26 +129,30 @@ internal sealed partial class SolidWorksComExecutor
                     if(++count>5000) throw new InvalidOperationException("绘制尺寸标注的枚举超过限制。");
                     var dim=(IDimension?)display.GetDimension2(0);
                     if(dim is null) continue;
-                    var name=isAssembly?dim.FullName:string.Join('@',dim.FullName.Split('@').Take(2));
+                    var name=isAssembly && options==null?dim.FullName:string.Join('@',dim.FullName.Split('@').Take(2));
                     imported.Add(name);
                     placedDimensions.Add(new(v.Name,ReadDrawingDimension(display,name)));
+                    if(options!=null) continue;
                     var annotation=(IAnnotation)display.GetAnnotation();
                     var format=(ITextFormat)annotation.GetTextFormat(0);format.TypeFaceName=GeneratedChineseText.DrawingFont;format.CharHeight=.0032;format.WidthFactor=1;
                     annotation.SetTextFormat(0,false,format);
                     annotation.Select3(true,null);
                 }
-                if(count>1) document.Extension.AlignDimensions((int)swAlignDimensionType_e.swAlignDimensionType_AutoArrange,.008);
+                if(options==null && count>1) document.Extension.AlignDimensions((int)swAlignDimensionType_e.swAlignDimensionType_AutoArrange,.008);
             }
-            if(placedDimensions.Count==0) throw new IOException("没有在图纸视图中放置原生模型尺寸。在导出有尺寸的图纸之前，先添加模型尺寸。");
-            stage="视图标签";
-            drawing.ActivateView("");
-            AddDrawingNote(document,$"{Path.GetFileNameWithoutExtension(request.InputPath)}  |  模型参考工程图",layout.Margin,layout.Height-.017,14);
-            AddDrawingNote(document,$"{(layout.FirstAngle?"第一角投影":"第三角投影")}  /  毫米  /  比例 {scale:0.###}:1  /  {(isAssembly?"装配体":"零件")}",layout.Margin,layout.Height-.028,10);
-            foreach(var v in views) AddDrawingNote(document,v.Name,v.X-layout.CellWidth/2,v.Y+layout.CellHeight/2-.004,10);
-            AddDrawingNote(document,"视图显示原生尺寸；参数表列出未在视图中标注的参数。",layout.Margin,.018,9);
-            var viewResults=views.Select(v=>new ExportedDrawingView(v.Name,v.Orientation,scale,(double[])v.View.GetOutline())).ToArray();
+            if(options==null)
+            {
+                if(placedDimensions.Count==0) throw new IOException("没有在图纸视图中放置原生模型尺寸。在导出有尺寸的图纸之前，先添加模型尺寸。");
+                stage="视图标签";
+                drawing.ActivateView("");
+                AddDrawingNote(document,$"{Path.GetFileNameWithoutExtension(request.InputPath)}  |  模型参考工程图",layout.Margin,layout.Height-.017,14);
+                AddDrawingNote(document,$"{(layout.FirstAngle?"第一角投影":"第三角投影")}  /  毫米  /  比例 {scale:0.###}:1  /  {(isAssembly?"装配体":"零件")}",layout.Margin,layout.Height-.028,10);
+                foreach(var v in views) AddDrawingNote(document,v.Name,v.X-layout.CellWidth/2,v.Y+layout.CellHeight/2-.004,10);
+                AddDrawingNote(document,"视图显示原生尺寸；参数表列出未在视图中标注的参数。",layout.Margin,.018,9);
+            }
+            var viewResults=views.Select(v=>new ExportedDrawingView(v.Name,v.Orientation,v.View.ScaleDecimal,(double[])v.View.GetOutline())).ToArray();
             stage="排程表";
-            var sheetNames=layout.SheetNames(dimensions.Length);
+            IReadOnlyList<string> sheetNames=options==null ? layout.SheetNames(dimensions.Length) : [GeneratedChineseText.ViewsSheet];
             var scheduleTexts=new Dictionary<string,List<string>>(StringComparer.Ordinal);
             foreach(var (sheetName,page) in sheetNames.Skip(1).Select((name,index)=>(name,index)))
             {
@@ -199,6 +226,11 @@ internal sealed partial class SolidWorksComExecutor
             var savedProperties=(double[])((ISheet)drawing.GetCurrentSheet()).GetProperties2();
             if((savedProperties[4]!=0)!=layout.FirstAngle||Math.Abs(savedProperties[5]-layout.Width)>.00001||Math.Abs(savedProperties[6]-layout.Height)>.00001)
                 throw new IOException("保存绘图的投影或曲面尺寸发生变化。");
+            if(options!=null)
+            {
+                stage="核对原生图框和明细表";
+                VerifySheet(drawing,info);
+            }
             var savedViews=new List<string>();
             var savedDimensions=new List<DrawingViewDimension>();
             stage="保存绘图视图枚举";
@@ -208,6 +240,8 @@ internal sealed partial class SolidWorksComExecutor
                 if(!Path.GetFullPath(view.GetReferencedModelName()).Equals(Path.GetFullPath(request.InputPath),StringComparison.OrdinalIgnoreCase))
                     throw new IOException("保存绘图参考的模型不同。");
                 savedViews.Add(view.GetName2());
+                if(options!=null && !viewResults.Any(v=>v.Name==view.GetName2() && Math.Abs(view.ScaleDecimal-v.Scale)<1e-7))
+                    throw new IOException("保存后视图名称或比例改变。");
                 if(!view.IsModelLoaded()&&view.LoadModel()!=0) throw new IOException("保存的绘图视图无法加载其尺寸模型。");
                 if(view.IsLightweight()) view.SetLightweightToResolved();
                 if(view.IsLightweight()) throw new IOException("保存的绘图视图在读回尺寸后仍保持轻量级。");
@@ -216,7 +250,7 @@ internal sealed partial class SolidWorksComExecutor
                 foreach(var display in (view.GetDisplayDimensions() as object[]??[]).Cast<IDisplayDimension>())
                 {
                     var dim=(IDimension?)display.GetDimension2(0)??throw new IOException("保存的绘图尺寸失去了其模型引用。");
-                    var name=isAssembly?dim.FullName:string.Join('@',dim.FullName.Split('@').Take(2));
+                    var name=isAssembly && options==null?dim.FullName:string.Join('@',dim.FullName.Split('@').Take(2));
                     if(++dimensionCount>5000) throw new IOException("保存绘图的尺寸枚举超过了其限制。");
                     savedDimensions.Add(new(view.GetName2(),ReadDrawingDimension(display,name)));
                 }
@@ -230,7 +264,7 @@ internal sealed partial class SolidWorksComExecutor
                     Math.Abs(actual.Dimension.SystemValue-expected.Dimension.SystemValue)<=1e-10);
                 if(index<0)
                 {
-                    throw new IOException("保存的绘图尺寸改变了身份、值、类型或视图位置。");
+                    throw new IOException($"尺寸回读不符 {expected}，读回 {string.Join(", ",unmatched.Take(5))}");
                 }
                 unmatched.RemoveAt(index);
             }
@@ -238,11 +272,13 @@ internal sealed partial class SolidWorksComExecutor
             foreach(var entry in componentHashes)
                 if(entry.Value!=DrawingSourceHash(entry.Key))
                     throw new IOException($"源组件哈希在绘图导出期间更改：{entry.Key}");
-            return new(true,"导出配置视图和分页的原生参数表单；源文件保留。")
+            return new(true,options!=null?"已使用 SolidWorks 原生视图、GB 图框和 PDF 导出，并重新打开核对。":"导出配置视图和分页的原生参数表单；源文件保留。")
             { NativePath=request.NativePath,PdfPath=request.PdfPath,SourceSha256=sourceHash,Views=viewResults,
               ImportedDimensionNames=imported.Order().ToArray(),ViewDimensions=savedDimensions,DimensionsReopened=true,
               SourceDimensions=dimensions,UnplacedDimensionNames=missing,Reopened=true,Projection=layout.FirstAngle?"FirstAngle":"ThirdAngle",
-              Sheets=sheetNames,ScheduleEntryCount=dimensions.Length,ScheduleReopened=true };
+              Sheets=sheetNames,ScheduleEntryCount=dimensions.Length,ScheduleReopened=options==null,
+              SheetFormat=options?.Paper,TitleBlock=options!=null?info.Title:null,Balloons=info.Balloons,BomRows=info.BomRows,
+              Notes=info.Notes.ToArray(),Warnings=info.Warnings.ToArray() };
         }
         catch(Exception ex) { return new(false,stage+": "+ex.Message) { NativePath=request.NativePath,PdfPath=request.PdfPath }; }
         finally
@@ -316,12 +352,12 @@ internal sealed partial class SolidWorksComExecutor
         annotation.SetPosition2(x,y,0);
     }
 
-    private static string FindDrawingTemplate(SldWorks app)
+    private static string FindDrawingTemplate(SldWorks app,string size="A3")
     {
         var root=TemplateDirectory();
         if(Directory.Exists(root))
         {
-            var match=Directory.EnumerateFiles(root,"gb_a3.drwdot",SearchOption.AllDirectories).OrderDescending().FirstOrDefault();
+            var match=Directory.EnumerateFiles(root,$"gb_{size.ToLowerInvariant()}.drwdot",SearchOption.AllDirectories).OrderDescending().FirstOrDefault();
             if(match is not null) return match;
         }
         var configured=app.GetUserPreferenceStringValue((int)swUserPreferenceStringValue_e.swDefaultTemplateDrawing);

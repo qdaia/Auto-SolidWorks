@@ -2,7 +2,7 @@
   "mcpServers": {
     "auto-solidworks": {
       "title": "Auto SolidWorks",
-      "description": "本地零件建模与装配，默认使用毫米。",
+      "description": "本地零件建模、装配和 SolidWorks 原生工程图导出，默认使用毫米。",
       "cwd": ".",
       "command": "powershell.exe",
       "args": [

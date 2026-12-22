@@ -1,14 +1,14 @@
 # Auto SolidWorks
 
-**Version 1212 · 2026-12-12 · Windows x64 · Codex / MCP**
+**Version 1222 · 2026-12-22 · Windows x64 · Codex / MCP**
 
 Turn drawings and dimensions into parametric models in local SolidWorks. Four default stages: **recognition → dimension binding → compile → model**, ending with a saved native file.
 
 [简体中文](README.md) | **English**
 
-[Download the unified Windows package](docs/download.en.md) · [Release notes](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1212)
+[Download the unified Windows package](docs/download.en.md) · [Release notes](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1222)
 
-Auto SolidWorks 1212 provides eight tools. The unified Windows package includes 11 executor builds for SolidWorks 2018–2026. See the [release notes](docs/release-1212.zh-CN.md) for validation details by version.
+Auto SolidWorks 1222 provides nine tools, including [native SolidWorks drawing and PDF export](plugins/auto-solidworks/skills/auto-solidworks/references/reference-drawing-export.md). The unified Windows package includes 11 executor builds for SolidWorks 2018–2026. See the [release notes](docs/release-1222.zh-CN.md) for validation details by version.
 
 ## Three-lug bracket
 
@@ -19,6 +19,14 @@ The images below show the three modeling stages from the original example. We us
 | ① Hub and stepped openings | ② Three lugs and holes | ③ Ø20 through bore |
 | :---: | :---: | :---: |
 | ![Hub](docs/examples/three-lug-bracket/01-hub.png) | ![Lugs](docs/examples/three-lug-bracket/02-lugs.png) | ![Finished bracket](docs/examples/three-lug-bracket/03-bore.png) |
+
+## Native drawings
+
+> Create an A3 drawing of the saved three-lug bracket with drawing number EX-03. Include three orthographic views, an isometric view, technical notes and a title block. Save both SLDDRW and PDF files.
+
+![A3 drawing of the three-lug bracket exported from SolidWorks](docs/examples/three-lug-bracket/04-drawing-a3.png)
+
+Choose A0 for a general assembly drawing. Assembly drawings support a top-level bill of materials, balloons for visible components and the option to hide covers in orthographic views. Drawing export uses local GB templates. Review and complete dimensions and tolerances before manufacturing.
 
 ## From input to deliverable
 
@@ -55,7 +63,7 @@ Engineering drawing PDF: `docs/examples/hollow-shaft/drawing.pdf`
 ## Quick start
 
 1. Prepare Windows x64, an activated local SolidWorks installation, [.NET 9 Windows Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/9.0), and Codex with plugin support.
-2. Download and extract the [1212 Windows package](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1212/auto-solidworks-1212-windows-x64.zip). Run this command in the extracted directory:
+2. Download and extract the [1222 Windows package](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1222/auto-solidworks-1222-windows-x64.zip). Run this command in the extracted directory:
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -72,8 +80,8 @@ The installer prefers the CLI bundled with the Codex desktop app and prepares In
 CAD execution, native files and geometry checks run locally. Users install and license SolidWorks. The selected model interprets images and PDF pages. PDF rasterization dependencies can be configured as needed.
 
 <!-- AUTO-SOLIDWORKS-CONTRACT:BEGIN -->
-Local version `1212` · Revision `source-four-stage-2`. The default workflow covers drawing recognition, dimension binding, compilation and modeling. The plugin checks model parameters, units and endpoints in the source drawing, then saves the native model. See the [capability manifest](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json).
-<!-- Capability manifest SHA256: c9e5ce25b2f1c2b06ffb46d149dce7039dddcdaac27918865cecaf91b8c3f21e -->
+Local version `1222` · Revision `source-four-stage-2`. The default workflow covers drawing recognition, dimension binding, compilation and modeling. The plugin checks model parameters, units and endpoints in the source drawing, then saves the native model. See the [capability manifest](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json).
+<!-- Capability manifest SHA256: 0996e56759e5911ede4dce36611971951d165b7bf02ec79b91a07768b14c07b5 -->
 <!-- AUTO-SOLIDWORKS-CONTRACT:END -->
 
 [Basic examples](plugins/auto-solidworks/skills/auto-solidworks/basic-examples.md)

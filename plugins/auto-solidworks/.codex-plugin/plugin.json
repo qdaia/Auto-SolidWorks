@@ -1,7 +1,7 @@
 {
   "name": "auto-solidworks",
-  "version": "1212",
-  "description": "本地 SolidWorks 基础零件建模与装配。",
+  "version": "1222",
+  "description": "本地 SolidWorks 零件建模、装配与原生工程图导出。",
   "author": {
     "name": "csj17"
   },
@@ -13,9 +13,9 @@
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "Auto SolidWorks 1212",
-    "shortDescription": "按尺寸或工程图创建零件，装配本地模型。",
-    "longDescription": "在本机 SolidWorks 中创建可编辑的零件和装配体，支持 STEP、STL 导出。",
+    "displayName": "Auto SolidWorks 1222",
+    "shortDescription": "按尺寸或图纸建模、装配，生成原生工程图和 PDF。",
+    "longDescription": "在本机 SolidWorks 中创建可编辑的零件和装配体，支持 STEP、STL，以及带三视图、整体轴测图、技术要求和标题栏的 SLDDRW、PDF。",
     "developerName": "csj17",
     "category": "Developer Tools",
     "capabilities": [

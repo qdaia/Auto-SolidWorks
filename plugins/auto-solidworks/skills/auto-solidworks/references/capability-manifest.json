@@ -1,5 +1,5 @@
 {
-  "version": "1212",
+  "version": "1222",
   "drawing_hints": {
     "dimensions_limit": 32, "raster_circles_limit": 24,
     "coordinates": "page pixels from top left",
@@ -206,9 +206,12 @@
     "parameter_schedule": "geometry_based_pagination_no_44_parameter_cap",
     "all_schedule_pages_in_pdf": true,
     "schedule_saved_readback": true,
-    "requires_placed_dimensions": true,
+    "requires_placed_dimensions": false,
+    "reference_schedule_requires_dimensions": true,
+    "default_mode": "native_gb_sheet",
+    "engineering_sheet": { "paper": ["A3", "A0"], "projection": "FirstAngle", "views": ["Front", "Top", "Left", "Isometric"], "assembly_bom": true },
     "complete_manufacturing_definition": false,
-    "current_native_acceptance": "chinese_part_and_assembly_drawing_fixtures; broader_layout_cases_not_rerun"
+    "current_native_acceptance": "verify each exported sheet before manufacture"
   },
   "local_geometry": {
     "maximum_sample_points": 512,
@@ -806,6 +809,7 @@
     "cad_build_model",
     "cad_inspect_model",
     "cad_build_assembly",
+    "cad_export_drawing",
     "cad_execution_status",
     "cad_read_result"
   ],

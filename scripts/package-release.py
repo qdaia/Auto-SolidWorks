@@ -27,7 +27,7 @@ selected += [plugin/p for p in (
     '.codex-plugin/plugin.json', '.mcp.json', 'README.md',
     'scripts/run-auto-solidworks-mcp.ps1',
     'skills/auto-solidworks/SKILL.md', 'skills/auto-solidworks/basic-examples.md',
-    'skills/auto-solidworks/references/capability-manifest.json',
+    'skills/auto-solidworks/references/capability-manifest.json', 'skills/auto-solidworks/references/reference-drawing-export.md',
 )]
 selected += [p for p in (plugin/'runtime').rglob('*') if p.is_file() and p.suffix.lower() != '.pdb'
              and not p.name.startswith('SolidWorks.Interop.')]

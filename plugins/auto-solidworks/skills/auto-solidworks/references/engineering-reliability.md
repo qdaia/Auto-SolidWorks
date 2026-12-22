@@ -1,8 +1,8 @@
 # 建模可靠性修复
 
 <!-- AUTO-SOLIDWORKS-CONTRACT:BEGIN -->
-本地版本：`1212`；修订：`source-four-stage-2`。默认仅识图、尺寸绑定、编译、建模四步；保留真实参数/单位/源图端点检查和建模保存，移除强制复核台账、分区探针、预览与独立交付审核。历史草案仍按原修订校验。不认证完整图纸/BREP/GD&T等价。详见[能力清单](capability-manifest.json)。
-<!-- Capability manifest SHA256: c9e5ce25b2f1c2b06ffb46d149dce7039dddcdaac27918865cecaf91b8c3f21e -->
+本地版本：`1222`；修订：`source-four-stage-2`。默认仅识图、尺寸绑定、编译、建模四步；保留真实参数/单位/源图端点检查和建模保存，移除强制复核台账、分区探针、预览与独立交付审核。历史草案仍按原修订校验。不认证完整图纸/BREP/GD&T等价。详见[能力清单](capability-manifest.json)。
+<!-- Capability manifest SHA256: 0996e56759e5911ede4dce36611971951d165b7bf02ec79b91a07768b14c07b5 -->
 <!-- AUTO-SOLIDWORKS-CONTRACT:END -->
 
 本轮只修复建模执行和验收路径。默认长度仍为 mm，新增字段沿用 snake_case。原生证据来自 SolidWorks 2025（33.0.0）。源码回归入口为 `tests/EngineeringHardeningRegression`，原生测试输出保存在项目的独立 artifacts 目录。

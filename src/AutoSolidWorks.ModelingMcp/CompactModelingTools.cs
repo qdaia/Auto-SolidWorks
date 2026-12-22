@@ -35,7 +35,7 @@ public sealed class CompactModelingTools
         "geometry_anchor" => typeof(DrawingGeometryAnchor), "assembly" => typeof(AssemblyPlan),
         "driven_profile" => typeof(DrivenProfileSpec), "placement_intent" => typeof(ExtrusionPlacementIntent), "visual_review" => typeof(DeclaredVisualReview),
         "source_projection" => typeof(SourceProjectionComparisonRequest),
-        "drawing_layout" => typeof(DrawingLayoutOptions), _ => throw new ArgumentException("未知合同名称。") }), section);
+        "engineering_sheet" => typeof(EngineeringSheet), "drawing_layout" => typeof(DrawingLayoutOptions), _ => throw new ArgumentException("未知合同名称。") }), section);
 
     [McpServerTool(Name="cad_read_result",ReadOnly=true,Destructive=false,Idempotent=true,OpenWorld=false,UseStructuredContent=true)]
     [Description("按 artifactId 分页读取结果。section 支持 JSON Pointer。")]
@@ -219,6 +219,16 @@ public sealed class CompactModelingTools
         return CompactResponses.Present(artifacts,await ModelingTools.InspectModel(executor,inputPath,Optional<EntityQuery[]>(queries),Optional<ModelVerificationSpec>(verification),cancellationToken,
             Optional<GeometryRef[]>(geometryReferences),Optional<MeasurementQuery[]>(measurements),documentRevision,sourceRevisionId,
             Optional<ConnectivityInspectionQuery[]>(connectivityQueries),Optional<NativeEditabilityProbeSpec[]>(editabilityProbes),requireEditableSketches),responseDetail);
+    }
+
+    [McpServerTool(Name="cad_export_drawing",ReadOnly=false,Destructive=false,Idempotent=false,OpenWorld=false,UseStructuredContent=true)]
+    [Description("用本机 SolidWorks 从已保存的 SLDPRT 或 SLDASM 创建原生 GB 工程图和 PDF。默认 A3 第一角三视图、整体轴测、技术要求、标题栏及装配明细表。sheet 见 engineering_sheet 合同。仅旧参考参数表模式传 layout。输出使用未占用的绝对路径。")]
+    public static Task<DrawingExportResult> ExportDrawing(IModelingExecutor executor,string inputPath,string nativePath,string pdfPath,
+        JsonElement? sheet=null,string? templatePath=null,JsonElement? layout=null,CancellationToken cancellationToken=default)
+    {
+        var request=new DrawingExportRequest(inputPath,nativePath,pdfPath,templatePath,Optional<DrawingLayoutOptions>(layout),Optional<EngineeringSheet>(sheet));
+        DrawingExportValidation.ValidateOutputs(request);
+        return executor.ExportDrawingAsync(request,cancellationToken);
     }
 
     [McpServerTool(Name="cad_build_assembly",ReadOnly=false,Destructive=false,Idempotent=false,OpenWorld=false,UseStructuredContent=true)]

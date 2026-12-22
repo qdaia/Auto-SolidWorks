@@ -1,6 +1,6 @@
 # Third-party notices
 
-The source tree retains its historical Gordon workbench with the original CurvesWB license files. The 1212 Windows package includes the basic modeling runtime.
+The source tree retains its historical Gordon workbench with the original CurvesWB license files. The 1222 Windows package includes the basic modeling runtime.
 
 Auto SolidWorks source is MIT licensed. Dependencies retain their own licenses. This list is generated from the built MCP dependency manifest and local NuGet metadata. Upstream license and notice texts are preserved under `third-party/`.
 

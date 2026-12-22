@@ -1,8 +1,8 @@
 # Surface workflows
 
 <!-- AUTO-SOLIDWORKS-CONTRACT:BEGIN -->
-Local version: `1212`; revision: `source-four-stage-2`. Four default stages: recognition, dimension binding, compile, model. Retains real parameter/unit/source endpoint checks and native save. Removes mandatory review ledgers, material probes, previews and separate delivery review. Explicit legacy revisions retain their original rules. No full drawing/BREP/GDT equivalence claim. See [capability manifest](capability-manifest.json).
-<!-- Capability manifest SHA256: c9e5ce25b2f1c2b06ffb46d149dce7039dddcdaac27918865cecaf91b8c3f21e -->
+Local version: `1222`; revision: `source-four-stage-2`. Four default stages: recognition, dimension binding, compile, model. Retains real parameter/unit/source endpoint checks and native save. Removes mandatory review ledgers, material probes, previews and separate delivery review. Explicit legacy revisions retain their original rules. No full drawing/BREP/GDT equivalence claim. See [capability manifest](capability-manifest.json).
+<!-- Capability manifest SHA256: 0996e56759e5911ede4dce36611971951d165b7bf02ec79b91a07768b14c07b5 -->
 <!-- AUTO-SOLIDWORKS-CONTRACT:END -->
 
 Current revision is defined in the bundled capability manifest. The trim adapter displays selectable regions and releases locks in finally; `SurfaceTrim.merge` controls sewing. Boundary now uses InsertNetBlend2 ordered selection roles, checks the selected inventory and reads back both curve families. Selected edge Contact/Tangent Fill and seam fixtures now have native saved readback. Boundary itself was not rerun in this upgrade, and Curvature Fill failed retained-control acceptance. Use [advanced modeling](advanced-modeling.md) for current scope; no broad G2 certificate is claimed.

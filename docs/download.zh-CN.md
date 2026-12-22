@@ -1,10 +1,10 @@
-# 下载 Auto SolidWorks 1212
+# 下载 Auto SolidWorks 1222
 
 **简体中文** | [English](download.en.md) · [返回 README](../README.md)
 
-当前版本：**1212**，发布日期：2026年12月12日。
+当前版本：**1222**，发布日期：2026年12月22日。
 
-[Windows x64 安装包](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1212/auto-solidworks-1212-windows-x64.zip) · [SHA-256](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1212/auto-solidworks-1212-windows-x64.zip.sha256) · [源码包](https://github.com/qdaia/Auto-SolidWorks/archive/refs/tags/v1212.zip) · [Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1212) · [更新说明](release-1212.zh-CN.md)
+[Windows x64 安装包](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1222/auto-solidworks-1222-windows-x64.zip) · [SHA-256](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1222/auto-solidworks-1222-windows-x64.zip.sha256) · [源码包](https://github.com/qdaia/Auto-SolidWorks/archive/refs/tags/v1222.zip) · [Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1222) · [更新说明](release-1222.zh-CN.md)
 
 准备 Windows x64、已激活的本机 SolidWorks、.NET 9 Windows Desktop Runtime x64 和支持插件的 Codex。核对SHA-256，解压到长期保留的目录后运行：
 

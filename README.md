@@ -1,14 +1,14 @@
 # Auto SolidWorks
 
-**版本 1212 · 2026-12-12 · Windows x64 · Codex / MCP**
+**版本 1222 · 2026-12-22 · Windows x64 · Codex / MCP**
 
 把工程图与尺寸描述转成本机 SolidWorks 参数化模型。默认按 **识图 → 尺寸绑定 → 编译 → 建模** 四步执行，保存原生文件。
 
 **简体中文** | [English](README.en.md)
 
-[下载 Windows 统一包](docs/download.zh-CN.md) · [更新说明与验证范围](docs/release-1212.zh-CN.md) · [GitHub Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1212)
+[下载 Windows 统一包](docs/download.zh-CN.md) · [更新说明与验证范围](docs/release-1222.zh-CN.md) · [GitHub Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1222)
 
-Auto SolidWorks 1212 提供 8 个工具。统一 Windows 包沿用 2018–2026 的 11 个执行器构建。各年度的验证范围见[发布说明](docs/release-1212.zh-CN.md)。
+Auto SolidWorks 1222 提供 9 个工具，新增 [SolidWorks 原生工程图与 PDF 导出](plugins/auto-solidworks/skills/auto-solidworks/references/reference-drawing-export.md)。统一 Windows 包沿用 2018–2026 的 11 个执行器构建。各年度的验证范围见[发布说明](docs/release-1222.zh-CN.md)。
 
 ## 三耳支座建模示例
 
@@ -21,6 +21,14 @@ Auto SolidWorks 1212 提供 8 个工具。统一 Windows 包沿用 2018–2026 �
 | ![主筒和分层开口](docs/examples/three-lug-bracket/01-hub.png) | ![三个方向的耳板和耳孔](docs/examples/three-lug-bracket/02-lugs.png) | ![切出中心通孔的三耳支座](docs/examples/three-lug-bracket/03-bore.png) |
 
 [查看建模步骤与尺寸](docs/examples/three-lug-bracket/README.md)
+
+## 原生工程图
+
+> 将已保存的三耳支座导出为 A3 工程图，图号 EX-03。保留三视图和整体轴测图，填写技术要求和标题栏，保存 SLDDRW 和 PDF。
+
+![三耳支座 A3 原生工程图](docs/examples/three-lug-bracket/04-drawing-a3.png)
+
+整机总图可选 A0。装配图支持顶层明细表、可见组件序号和按视图隐藏外罩。出图使用本机 GB 模板，自动尺寸只覆盖可关联的部分几何，制造前需补齐并核对尺寸和公差。
 
 ## 从输入到交付
 
@@ -57,7 +65,7 @@ Auto SolidWorks 1212 提供 8 个工具。统一 Windows 包沿用 2018–2026 �
 ## 快速开始
 
 1. 准备 Windows x64、已激活的本机 SolidWorks、[.NET 9 Windows Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/9.0)，以及支持插件的 Codex。
-2. 下载并解压 [1212 Windows 安装包](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1212/auto-solidworks-1212-windows-x64.zip)，在解压目录运行：
+2. 下载并解压 [1222 Windows 安装包](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1222/auto-solidworks-1222-windows-x64.zip)，在解压目录运行：
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -74,8 +82,8 @@ Auto SolidWorks 1212 提供 8 个工具。统一 Windows 包沿用 2018–2026 �
 CAD 执行、原生文件和几何检查在本机完成。SolidWorks 由使用者安装并授权。图片和 PDF 由模型判读。PDF 栅格化依赖可按需配置。
 
 <!-- AUTO-SOLIDWORKS-CONTRACT:BEGIN -->
-本地版本：`1212`；修订：`source-four-stage-2`。默认识图、尺寸绑定、编译、建模四步；保留真实参数/单位/源图端点检查和建模保存，详见[能力清单](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json)。
-<!-- Capability manifest SHA256: c9e5ce25b2f1c2b06ffb46d149dce7039dddcdaac27918865cecaf91b8c3f21e -->
+本地版本：`1222`；修订：`source-four-stage-2`。默认识图、尺寸绑定、编译、建模四步；保留真实参数/单位/源图端点检查和建模保存，详见[能力清单](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json)。
+<!-- Capability manifest SHA256: 0996e56759e5911ede4dce36611971951d165b7bf02ec79b91a07768b14c07b5 -->
 <!-- AUTO-SOLIDWORKS-CONTRACT:END -->
 
 [基础示例](plugins/auto-solidworks/skills/auto-solidworks/basic-examples.md)

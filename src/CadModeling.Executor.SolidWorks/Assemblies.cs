@@ -16,7 +16,7 @@ internal sealed partial class SolidWorksComExecutor
             // BuildAssemblyOnSta has closed its documents before drawing export begins.
             // Keep both stages on the same STA and under the same serial gate.
             if(cancellationToken.IsCancellationRequested)return result with{Success=false,Message="执行在装配读回后停止；绘图阶段未提交。"};
-            var drawing=ExportDrawingOnSta(DrawingExportValidation.ForAssembly(plan.NativePath),cancellationToken);
+            var drawing=ExportDrawingOnSta(DrawingExportValidation.ForAssembly(plan.NativePath,plan.DrawingSheet),cancellationToken);
             return result with { Success=drawing.Success,Drawing=drawing,Message=drawing.Success
                 ?"创建并重新打开该装配及其匹配的第一角SLDDRW/PDF图纸。"
                 :"装配保存并重新打开，但图纸/PDF导出失败："+drawing.Message };

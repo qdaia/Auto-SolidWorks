@@ -281,8 +281,10 @@ try:
     check(not list(output.glob('*.SLDPRT')), 'no native model created')
     check(not (output/'unexpected-executor-logs').exists(), 'executor never started')
     names = [tool['name'] for tool in listing['tools']]
-    check(len(names) == 8 and set(names) == set(capabilities['public_tools']),
-          'runtime exposes only the eight core tools, regardless of the old tool profile flag')
+    check(len(names) == 9 and set(names) == set(capabilities['public_tools']),
+          'runtime exposes nine public tools')
+    sheet = call('cad_get_contract',dict(contract='engineering_sheet'))['properties']
+    check('cad_export_drawing' in names and {'paper','title_block','technical_requirements','include_bom'} <= set(sheet), 'native engineering sheet contract')
     assembly_contract = call('cad_get_contract', {'contract': 'assembly'})
     check('export_drawing' not in assembly_contract.get('required', []), 'the assembly drawing flag is optional')
     handle_plan = call('cad_create_model_plan', dict(text='80 x 50 x 10 mm plate',

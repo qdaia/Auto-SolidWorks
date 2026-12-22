@@ -137,6 +137,18 @@ Check(ModelVerification.Validate(new(){NativeDimensions=[dimCheck with{Unit=Draw
 try{DrawingLayoutPlanner.Create(new(){ScheduleRowHeightMm=5});throw new Exception("accepted5");}
 catch(ArgumentException e){Check(e.Message.Contains("DRAWING_ROW_HEIGHT_RANGE")&&e.Message.Contains("7..20"),"E15 row height rejection exposes exact field and accepted range");}
 Check(DrawingLayoutPlanner.Create(new(){ScheduleRowHeightMm=8}).ScheduleRowHeight==.008,"valid8mm drawing layout accepted");
+var draw=DrawingExportValidation.ForAssembly(Path.Combine(output,"source.SLDASM"));
+var a3=draw.Plan();
+Check(a3.FirstAngle && a3.Width==.420 && a3.Height==.297 && a3.Views.Select(v=>v.Name).SequenceEqual(new[]{"Front","Top","Left","Isometric"}),"engineering sheet defaults");
+var a0=draw with { Sheet=new(){Paper="A0",TitleBlock=new() { ["名称"]="主机" }, TechnicalRequirements=["核对安装方向。"]} };
+var sheetCopy=JsonSerializer.Deserialize<DrawingExportRequest>(JsonSerializer.Serialize(a0,ModelingIrJson.Options),ModelingIrJson.Options)!;
+Check(sheetCopy.Plan().Width==1.189 && sheetCopy.Plan().Height==.841 && sheetCopy.Sheet!.TitleBlock["名称"]=="主机","A0 and title field roundtrip");
+foreach(var invalid in new[]{a0 with {Layout=new()},draw with{Sheet=new(){Paper="A2"}},draw with{Sheet=new(){TechnicalRequirements=["$PRP"]}}})
+{
+    try{invalid.Plan();throw new Exception("invalid drawing options accepted");}
+    catch(ArgumentException){Check(true,"invalid drawing settings rejected");}
+}
+Check(!(draw with{Layout=new(){FirstAngle=false}}).Plan().FirstAngle,"legacy layout retained");
 var roundtrip=JsonSerializer.Deserialize<DrawingPlanContext>(JsonSerializer.Serialize(context,ModelingIrJson.Options),ModelingIrJson.Options)!;
 Check(roundtrip.RequireInterpretationReview&&roundtrip.InterpretationReviews[0].Hypotheses[1].Observations[0].Contradicts,"source interpretation roundtrip retains counterevidence");
 var storeRoot=Path.Combine(output,"concurrent-receipts");
