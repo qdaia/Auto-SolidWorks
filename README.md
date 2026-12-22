@@ -52,8 +52,6 @@ Auto SolidWorks 1222 提供 9 个工具，新增 [SolidWorks 原生工程图与 
 
 <picture><source srcset="docs/examples/hollow-shaft/drawing-preview.svg" type="image/svg+xml"><img src="docs/examples/hollow-shaft/drawing-preview.png" width="1200" alt="空心轴工程图 PDF 矢量预览"></picture>
 
-工程图 PDF：`docs/examples/hollow-shaft/drawing.pdf`
-
 ## 快速开始
 
 1. 准备 Windows x64、已激活的本机 SolidWorks、[.NET 9 Windows Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/9.0)，以及支持插件的 Codex。
