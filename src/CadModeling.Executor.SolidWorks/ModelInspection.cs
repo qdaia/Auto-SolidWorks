@@ -157,6 +157,8 @@ internal sealed partial class SolidWorksComExecutor
                     Message=editabilityProbes.All(p=>p.Passed)?source.Message:"保存模型已读取，但声明的编辑探针未通过；查看试算与恢复证据。"};
             }
             validateSavedDefinitions?.Invoke(model);
+            // Cache only for this read-only traversal after rebuild and before any configuration change.
+            var equationsForVisit = new Lazy<IReadOnlyList<DesignEquationState>>(() => new SolidWorksDesignIntentSession(model).ReadEquations());
             var features=new List<ModelFeatureInfo>(); var visited=new HashSet<int>();
             var cosmeticThreads=new List<MeasuredCosmeticThread>();
             var uniqueDimensions=new Dictionary<string,(ModelDimension Dimension,string FirstFeature)>(StringComparer.Ordinal);
@@ -164,13 +166,18 @@ internal sealed partial class SolidWorksComExecutor
             {
                 if(!visited.Add(feature.GetID())) return;
                 if(features.Count>=1000) throw new InvalidOperationException("特征检查超出 1000 个特征；不完整的结果不能被接受。");
-                if(ReadCosmeticThread(model,feature) is { } thread)cosmeticThreads.Add(thread);
-                foreach(var dim in ReadNativeFeatureDimensions(model,feature))
+                var kind=feature.GetTypeName2();
+                // Instant3D wraps the underlying feature type. Preserve the reported type in the inventory.
+                var underlying=kind=="ICE"?feature.GetTypeName():kind;
+                var isSketch=underlying is "ProfileFeature" or "3DProfileFeature";
+                // Avoid querying unrelated native feature interfaces. A server fault can surface only at CloseDoc.
+                if(underlying=="CosmeticThread" && ReadCosmeticThread(model,feature) is { } thread)cosmeticThreads.Add(thread);
+                foreach(var dim in ReadNativeFeatureDimensions(model,feature,equationsForVisit))
                     uniqueDimensions.TryAdd(dim.Name,(dim,feature.Name));
-                features.Add(new(feature.Name,feature.GetTypeName2(),feature.IsSuppressed(),Persistent(model,feature),[])
-                {SketchConstraintStatus=feature.GetSpecificFeature2() is ISketch inspectedSketch?inspectedSketch.GetConstrainedStatus():null,
-                    SketchQuality=feature.GetTypeName2() is "ProfileFeature" or "3DProfileFeature"?ReadSketchQuality(feature):null,
-                    DrivingEdgePersistentReferences=ReadDrivingEdgeReferences(model,feature),
+                features.Add(new(feature.Name,kind,feature.IsSuppressed(),Persistent(model,feature),[])
+                {SketchConstraintStatus=isSketch && feature.GetSpecificFeature2() is ISketch inspectedSketch?inspectedSketch.GetConstrainedStatus():null,
+                    SketchQuality=isSketch?ReadSketchQuality(feature):null,
+                    DrivingEdgePersistentReferences=underlying is "Fillet" or "Chamfer" ? ReadDrivingEdgeReferences(model,feature) : [],
                     ParentFeatureNames=(feature.GetParents() as object[]??[]).OfType<IFeature>().Select(p=>p.Name).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray()});
                 for(var child=feature.IGetFirstSubFeature();child is not null;child=child.IGetNextSubFeature()) Visit(child);
             }
@@ -264,7 +271,7 @@ internal sealed partial class SolidWorksComExecutor
             if(nativeInspectionDirectory is not null) RecycleNativeInspectionCopy(nativeInspectionDirectory);
         }
     }
-    private static IReadOnlyList<ModelDimension> ReadNativeFeatureDimensions(IModelDoc2 model,IFeature feature)
+    private static IReadOnlyList<ModelDimension> ReadNativeFeatureDimensions(IModelDoc2 model,IFeature feature, Lazy<IReadOnlyList<DesignEquationState>>? snapshot=null)
     {
         var result=new List<ModelDimension>();var seen=new HashSet<string>(StringComparer.Ordinal);
         // Feature iteration must use IFeature.GetNextDisplayDimension, not the drawing-view iterator.
@@ -281,7 +288,7 @@ internal sealed partial class SolidWorksComExecutor
             var type=(swDimensionParamType_e)dim.GetType();
             var unit=type switch {swDimensionParamType_e.swDimensionParamTypeDoubleLinear=>"Millimeter",
                 swDimensionParamType_e.swDimensionParamTypeDoubleAngular=>"Degree",swDimensionParamType_e.swDimensionParamTypeInteger=>"Unitless",_=>"Unknown"};
-            result.Add(new(name,value,((swDimensionType_e)display.Type2).ToString()) {Driving=dim.DrivenState==(int)swDimensionDrivenState_e.swDimensionDriving,EquationControlled=HasActiveDimensionEquation(model,name),ParameterType=type.ToString(),Unit=unit,
+            result.Add(new(name,value,((swDimensionType_e)display.Type2).ToString()) {Driving=dim.DrivenState==(int)swDimensionDrivenState_e.swDimensionDriving,EquationControlled=HasActiveDimensionEquation(model,name,snapshot),ParameterType=type.ToString(),Unit=unit,
                 Value=unit=="Millimeter"?value*1000:unit=="Degree"?value*180/Math.PI:unit=="Unitless"?value:null});
         }
         return result;

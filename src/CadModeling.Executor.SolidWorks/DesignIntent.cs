@@ -188,11 +188,11 @@ internal sealed partial class SolidWorksComExecutor
             VerifyGeometryQuality(MeasureGeometry(model), new AcceptanceSpec { Geometry = geometry }, []);
         }
     }
-    private static bool HasActiveDimensionEquation(IModelDoc2 model,string name)
+    private static bool HasActiveDimensionEquation(IModelDoc2 model,string name, Lazy<IReadOnlyList<DesignEquationState>>? snapshot=null)
     {
         var manager=model.GetEquationMgr();
         if(manager is null || manager.GetDisabledEquationCount()!=0)return false;
-        var matches=new SolidWorksDesignIntentSession(model).ReadEquations()
+        var matches=(snapshot?.Value ?? new SolidWorksDesignIntentSession(model).ReadEquations())
             .Where(e=>DesignIntentContract.EquationTarget(e.Equation).Equals(name,StringComparison.OrdinalIgnoreCase)).ToArray();
         return matches.Length==1 && DesignIntentContract.EquationTarget(matches[0].Equation)==name
             && !matches[0].GlobalVariable && !matches[0].Disabled && matches[0].EvaluationSucceeded && double.IsFinite(matches[0].RawValue);

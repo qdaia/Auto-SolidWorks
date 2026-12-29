@@ -8,12 +8,16 @@ parser.add_argument('--case', action='append')
 parser.add_argument('--drawing')
 parser.add_argument('--assembly',action='store_true')
 parser.add_argument('--inspect')
+parser.add_argument('--check-multibody', action='store_true',
+    help='With --inspect, check detailed readback twice on an isolated multi-body part with sketches and fillets.')
 parser.add_argument('--drawing-hints')
 parser.add_argument('--contracts',action='store_true')
 parser.add_argument('--references',action='store_true')
 parser.add_argument('--package-root',type=Path)
 parser.add_argument('--model-dir',type=Path)
 args=parser.parse_args()
+if args.check_multibody and not args.inspect:
+    parser.error('--check-multibody requires --inspect')
 package=args.package_root.resolve() if args.package_root else root/'plugins/auto-solidworks'
 output=root/'artifacts'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
 output.mkdir(parents=True)
@@ -64,7 +68,32 @@ try:
         (output/'results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         print(json.dumps(report,ensure_ascii=False),flush=True)
     if args.inspect:
-        result=call('cad_inspect_model',{'inputPath':args.inspect})
+        if args.check_multibody:
+            import shutil
+            source = Path(args.inspect).resolve()
+            if source.suffix.lower() != '.sldprt':
+                raise ValueError('Expected a native part')
+            fixture = output / ('inspection-' + output.name + '.SLDPRT')
+            shutil.copyfile(source, fixture)
+            digest = hashlib.sha256(fixture.read_bytes()).hexdigest()
+            for run in range(2):
+                result = call('cad_inspect_model', {'inputPath': str(fixture), 'responseDetail': 'full'})
+                (output/f'inspect-{run}.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
+                if hashlib.sha256(fixture.read_bytes()).hexdigest() != digest:
+                    raise RuntimeError('Inspection modified the part')
+                if not all(result.get(k) for k in ('success', 'capture_complete', 'rebuild_succeeded', 'model_reopened')):
+                    raise RuntimeError(result.get('message', 'Incomplete inspection'))
+                features = result['features']
+                if result['geometry']['solid_body_count'] < 2 or not any(f.get('sketch_quality') for f in features):
+                    raise RuntimeError('Expected multiple solid bodies and sketch quality evidence')
+                if not any(f.get('driving_edge_persistent_references') for f in features):
+                    raise RuntimeError('Expected an edge-based fillet or chamfer with persistent references')
+                signature = [(f['name'], f['type'], len(f['dimensions'])) for f in features]
+                if run and signature != previous:
+                    raise RuntimeError('Feature or dimension inventory changed after reopening')
+                previous = signature
+        else:
+            result=call('cad_inspect_model',{'inputPath':args.inspect})
         report['inspection']=result
         (output/'results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         print(json.dumps({'success':result['success'],'configurations':result.get('configurations',[]),'message':result['message']},ensure_ascii=False),flush=True)
