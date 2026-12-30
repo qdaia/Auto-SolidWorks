@@ -1,10 +1,10 @@
-# Download Auto SolidWorks 1222
+# Download Auto SolidWorks 1230
 
 [简体中文](download.zh-CN.md) | **English** · [README](../README.en.md)
 
-Current version: **1222**, released December 22, 2026.
+Current version: **1230**, released December 30, 2026.
 
-[Windows x64 package](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1222/auto-solidworks-1222-windows-x64.zip) · [SHA-256](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1222/auto-solidworks-1222-windows-x64.zip.sha256) · [Source ZIP](https://github.com/qdaia/Auto-SolidWorks/archive/refs/tags/v1222.zip) · [Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1222) · [Release notes](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1222)
+[Windows x64 package](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1230/auto-solidworks-1230-windows-x64.zip) · [SHA-256](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1230/auto-solidworks-1230-windows-x64.zip.sha256) · [Source ZIP](https://github.com/qdaia/Auto-SolidWorks/archive/refs/tags/v1230.zip) · [Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1230) · [Release notes](release-1230.en.md)
 
 Prepare Windows x64, activated local SolidWorks, .NET 9 Windows Desktop Runtime x64 and Codex with plugin support. Verify the checksum, extract to a retained directory and run:
 

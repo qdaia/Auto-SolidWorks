@@ -1,5 +1,13 @@
 # Auto SolidWorks 更新日志
 
+## 1230 · 2026-12-30
+
+- 合并 [@thumptech 的 PR #2](https://github.com/qdaia/Auto-SolidWorks/pull/2)，减少反复检查复杂多实体零件时可能触发 RPC 错误的接口调用。
+- 按特征类型读取草图约束、装饰螺纹和驱动边，保留爆炸视图线约束及特殊圆角的边引用。
+- 每次只读遍历按需读取一次方程表，编辑时仍读取实时数据。
+- 新增双实体圆角测试件和可选的两次重开检查，比较完整尺寸记录、特征、实体数和文件哈希。修正原生测试脚本的建模计划调用。
+- [更新说明与验证范围](docs/release-1230.zh-CN.md) · [English release notes](docs/release-1230.en.md)
+
 ## 1222 · 2026-12-22
 
 - 新增 `cad_export_drawing`，从已有零件或装配体输出关联的 SLDDRW 和 PDF。

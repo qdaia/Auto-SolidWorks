@@ -1,6 +1,6 @@
 {
   "name": "auto-solidworks",
-  "version": "1222",
+  "version": "1230",
   "description": "本地 SolidWorks 零件建模、装配与原生工程图导出。",
   "author": {
     "name": "csj17"
@@ -13,7 +13,7 @@
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "Auto SolidWorks 1222",
+    "displayName": "Auto SolidWorks 1230",
     "shortDescription": "按尺寸或图纸建模、装配，生成原生工程图和 PDF。",
     "longDescription": "在本机 SolidWorks 中创建可编辑的零件和装配体，支持 STEP、STL，以及带三视图、整体轴测图、技术要求和标题栏的 SLDDRW、PDF。",
     "developerName": "csj17",

@@ -1,14 +1,16 @@
 # Auto SolidWorks
 
-**版本 1222 · 2026-12-22 · Windows x64 · Codex / MCP**
+**版本 1230 · 2026-12-30 · Windows x64 · Codex / MCP**
 
 把工程图与尺寸描述转成本机 SolidWorks 参数化模型。默认按 **识图 → 尺寸绑定 → 编译 → 建模** 四步执行，保存原生文件。
 
 **简体中文** | [English](README.en.md)
 
-[下载 Windows 统一包](docs/download.zh-CN.md) · [更新说明与验证范围](docs/release-1222.zh-CN.md) · [GitHub Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1222)
+[下载 Windows 统一包](docs/download.zh-CN.md) · [更新说明与验证范围](docs/release-1230.zh-CN.md) · [GitHub Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1230)
 
-Auto SolidWorks 1222 提供 9 个工具，新增 [SolidWorks 原生工程图与 PDF 导出](plugins/auto-solidworks/skills/auto-solidworks/references/reference-drawing-export.md)。统一 Windows 包沿用 2018–2026 的 11 个执行器构建。各年度的验证范围见[发布说明](docs/release-1222.zh-CN.md)。
+**1230 改进了多实体零件的重复检查。** 检查圆角时，插件只查询相关边线，跳过无关的草图和装饰螺纹接口。同一次只读遍历中，多个尺寸共用一份方程数据，减少对 SolidWorks 的重复调用。详见 [PR #2](https://github.com/qdaia/Auto-SolidWorks/pull/2)。
+
+Windows 统一包提供 9 个工具，支持[原生工程图与 PDF 导出](plugins/auto-solidworks/skills/auto-solidworks/references/reference-drawing-export.md)。安装器为 SolidWorks 2018–2026 选择匹配的执行器。本次原生检查在 SolidWorks 2025 SP0 上验证。
 
 ## 三耳支座建模示例
 
@@ -55,7 +57,7 @@ Auto SolidWorks 1222 提供 9 个工具，新增 [SolidWorks 原生工程图与 
 ## 快速开始
 
 1. 准备 Windows x64、已激活的本机 SolidWorks、[.NET 9 Windows Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/9.0)，以及支持插件的 Codex。
-2. 下载并解压 [1222 Windows 安装包](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1222/auto-solidworks-1222-windows-x64.zip)，在解压目录运行：
+2. 下载并解压 [1230 Windows 安装包](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1230/auto-solidworks-1230-windows-x64.zip)，在解压目录运行：
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -72,8 +74,8 @@ Auto SolidWorks 1222 提供 9 个工具，新增 [SolidWorks 原生工程图与 
 CAD 执行、原生文件和几何检查在本机完成。SolidWorks 由使用者安装并授权。图片和 PDF 由模型判读。PDF 栅格化依赖可按需配置。
 
 <!-- AUTO-SOLIDWORKS-CONTRACT:BEGIN -->
-本地版本：`1222`；修订：`source-four-stage-2`。默认识图、尺寸绑定、编译、建模四步；保留真实参数/单位/源图端点检查和建模保存，详见[能力清单](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json)。
-<!-- Capability manifest SHA256: 0996e56759e5911ede4dce36611971951d165b7bf02ec79b91a07768b14c07b5 -->
+本地版本：`1230`；修订：`source-four-stage-2`。默认识图、尺寸绑定、编译、建模四步；保留真实参数/单位/源图端点检查和建模保存，详见[能力清单](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json)。
+<!-- Capability manifest SHA256: 7968f7ed50940ad163531dfc6c68acc753d44fb95745216324293bd7802480de -->
 <!-- AUTO-SOLIDWORKS-CONTRACT:END -->
 
 [基础示例](plugins/auto-solidworks/skills/auto-solidworks/basic-examples.md)

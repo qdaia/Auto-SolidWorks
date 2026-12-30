@@ -1,8 +1,8 @@
 # Root hardening and evidence boundaries
 
 <!-- AUTO-SOLIDWORKS-CONTRACT:BEGIN -->
-Local version: `1222`; revision: `source-four-stage-2`. Four default stages: recognition, dimension binding, compile, model. Retains real parameter/unit/source endpoint checks and native save. Removes mandatory review ledgers, material probes, previews and separate delivery review. Explicit legacy revisions retain their original rules. No full drawing/BREP/GDT equivalence claim. See [capability manifest](capability-manifest.json).
-<!-- Capability manifest SHA256: 0996e56759e5911ede4dce36611971951d165b7bf02ec79b91a07768b14c07b5 -->
+Local version: `1230`; revision: `source-four-stage-2`. Four default stages: recognition, dimension binding, compile, model. Retains real parameter/unit/source endpoint checks and native save. Removes mandatory review ledgers, material probes, previews and separate delivery review. Explicit legacy revisions retain their original rules. No full drawing/BREP/GDT equivalence claim. See [capability manifest](capability-manifest.json).
+<!-- Capability manifest SHA256: 7968f7ed50940ad163531dfc6c68acc753d44fb95745216324293bd7802480de -->
 <!-- AUTO-SOLIDWORKS-CONTRACT:END -->
 
 This is a local development revision. Current capabilities come from the bundled `capability-manifest.json`, embedded in the MCP executable; version drift is rejected and package creation checks generated skill/document summaries. Do not extrapolate earlier native fixture passes to changed source.

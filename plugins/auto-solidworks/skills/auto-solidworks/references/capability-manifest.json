@@ -1,5 +1,5 @@
 {
-  "version": "1222",
+  "version": "1230",
   "drawing_hints": {
     "dimensions_limit": 32, "raster_circles_limit": 24,
     "coordinates": "page pixels from top left",

@@ -1,14 +1,16 @@
 # Auto SolidWorks
 
-**Version 1222 · 2026-12-22 · Windows x64 · Codex / MCP**
+**Version 1230 · 2026-12-30 · Windows x64 · Codex / MCP**
 
 Turn drawings and dimensions into parametric models in local SolidWorks. Four default stages: **recognition → dimension binding → compile → model**, ending with a saved native file.
 
 [简体中文](README.md) | **English**
 
-[Download the unified Windows package](docs/download.en.md) · [Release notes](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1222)
+[Download the unified Windows package](docs/download.en.md) · [Release notes and test coverage](docs/release-1230.en.md) · [GitHub Release](https://github.com/qdaia/Auto-SolidWorks/releases/tag/v1230)
 
-Auto SolidWorks 1222 provides nine tools, including [native SolidWorks drawing and PDF export](plugins/auto-solidworks/skills/auto-solidworks/references/reference-drawing-export.md). The unified Windows package includes 11 executor builds for SolidWorks 2018–2026. See the [release notes](docs/release-1222.zh-CN.md) for validation details by version.
+**Version 1230 improves repeated inspections of multi-body parts.** When inspecting a fillet, the plugin queries its edges and skips unrelated sketch and cosmetic thread interfaces. Dimensions share one equation snapshot per read-only traversal, reducing repeated calls to SolidWorks. See [PR #2](https://github.com/qdaia/Auto-SolidWorks/pull/2).
+
+The unified Windows package provides nine tools, including [native drawing and PDF export](plugins/auto-solidworks/skills/auto-solidworks/references/reference-drawing-export.md). The installer selects a matching executor for SolidWorks 2018–2026. We tested native inspection on SolidWorks 2025 SP0.
 
 ## Three-lug bracket
 
@@ -53,7 +55,7 @@ The images below show an earlier example.
 ## Quick start
 
 1. Prepare Windows x64, an activated local SolidWorks installation, [.NET 9 Windows Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/9.0), and Codex with plugin support.
-2. Download and extract the [1222 Windows package](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1222/auto-solidworks-1222-windows-x64.zip). Run this command in the extracted directory:
+2. Download and extract the [1230 Windows package](https://github.com/qdaia/Auto-SolidWorks/releases/download/v1230/auto-solidworks-1230-windows-x64.zip). Run this command in the extracted directory:
 
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
@@ -70,8 +72,8 @@ The installer prefers the CLI bundled with the Codex desktop app and prepares In
 CAD execution, native files and geometry checks run locally. Users install and license SolidWorks. The selected model interprets images and PDF pages. PDF rasterization dependencies can be configured as needed.
 
 <!-- AUTO-SOLIDWORKS-CONTRACT:BEGIN -->
-Local version `1222` · Revision `source-four-stage-2`. The default workflow covers drawing recognition, dimension binding, compilation and modeling. The plugin checks model parameters, units and endpoints in the source drawing, then saves the native model. See the [capability manifest](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json).
-<!-- Capability manifest SHA256: 0996e56759e5911ede4dce36611971951d165b7bf02ec79b91a07768b14c07b5 -->
+Local version `1230` · Revision `source-four-stage-2`. The default workflow covers drawing recognition, dimension binding, compilation and modeling. The plugin checks model parameters, units and endpoints in the source drawing, then saves the native model. See the [capability manifest](plugins/auto-solidworks/skills/auto-solidworks/references/capability-manifest.json).
+<!-- Capability manifest SHA256: 7968f7ed50940ad163531dfc6c68acc753d44fb95745216324293bd7802480de -->
 <!-- AUTO-SOLIDWORKS-CONTRACT:END -->
 
 [Basic examples](plugins/auto-solidworks/skills/auto-solidworks/basic-examples.md)
