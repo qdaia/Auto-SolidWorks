@@ -8,12 +8,16 @@ parser.add_argument('--case', action='append')
 parser.add_argument('--drawing')
 parser.add_argument('--assembly',action='store_true')
 parser.add_argument('--inspect')
+parser.add_argument('--check-multibody', action='store_true',
+    help='With --inspect, check a dimensioned multi-body part twice. Generate one with --case multibody_fillet.')
 parser.add_argument('--drawing-hints')
 parser.add_argument('--contracts',action='store_true')
 parser.add_argument('--references',action='store_true')
 parser.add_argument('--package-root',type=Path)
 parser.add_argument('--model-dir',type=Path)
 args=parser.parse_args()
+if args.check_multibody and not args.inspect:
+    parser.error('--check-multibody requires --inspect')
 package=args.package_root.resolve() if args.package_root else root/'plugins/auto-solidworks'
 output=root/'artifacts'/datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
 output.mkdir(parents=True)
@@ -64,7 +68,28 @@ try:
         (output/'results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         print(json.dumps(report,ensure_ascii=False),flush=True)
     if args.inspect:
-        result=call('cad_inspect_model',{'inputPath':args.inspect})
+        if args.check_multibody:
+            import shutil
+            from multibody_inspection import inspection_signature
+            source = Path(args.inspect).resolve()
+            if source.suffix.lower() != '.sldprt':
+                raise ValueError('Expected a native part')
+            fixture = output / ('inspection-' + output.name + '.SLDPRT')
+            shutil.copyfile(source, fixture)
+            digest = hashlib.sha256(fixture.read_bytes()).hexdigest()
+            for run in range(2):
+                result = call('cad_inspect_model', {'inputPath': str(fixture), 'responseDetail': 'full'})
+                (output/f'inspect-{run}.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
+                if hashlib.sha256(fixture.read_bytes()).hexdigest() != digest:
+                    raise RuntimeError('Inspection modified the part')
+                if not all(result.get(k) for k in ('success', 'capture_complete', 'rebuild_succeeded', 'model_reopened')):
+                    raise RuntimeError(result.get('message', 'Incomplete inspection'))
+                signature = inspection_signature(result)
+                if run and signature != previous:
+                    raise RuntimeError('Body count, features or dimensions changed after reopening')
+                previous = signature
+        else:
+            result=call('cad_inspect_model',{'inputPath':args.inspect})
         report['inspection']=result
         (output/'results.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
         print(json.dumps({'success':result['success'],'configurations':result.get('configurations',[]),'message':result['message']},ensure_ascii=False),flush=True)
@@ -106,7 +131,7 @@ try:
                 'exportPaths':[str(model_dir/(name+'.STEP'))]})
             (output/(name+'-plan.json')).write_text(json.dumps(plan,indent=2),encoding='utf-8')
             if not plan['success']:raise RuntimeError(plan['diagnostics'])
-            result=call('cad_build_model',{'irJson':plan['ir_json']})
+            result=call('cad_build_model',{'planId':plan['plan_id'],'responseDetail':'full'})
             result['executor_sha256']=hashlib.sha256((package/'runtime/executor/CadModeling.Executor.SolidWorks.dll').read_bytes()).hexdigest()
             if source:assert hashlib.sha256(source.read_bytes()).hexdigest()==source_hash,'Editing changed the source file'
             if result['success']:

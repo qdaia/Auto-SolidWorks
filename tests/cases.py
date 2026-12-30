@@ -195,6 +195,12 @@ cases.update({
         frame=dict(x_direction=dict(x=0,y=1,z=0),normal=dict(x=1,y=0,z=0))),
     feature('rib','Rib',sketch_id='rib_profile',thickness_mm=4)
  ],expected_volume_mm3=6000+40*5*25+20*20/2*4,volume_tolerance_percent=.01),
+ 'multibody_fillet':draft('multibody_fillet',[
+    sketch('base',[rect(40,30)]),boss('block','base',10),
+    feature('corners','Fillet',radius_mm=2,selections=[dict(kind='Edge',feature_id='block',geometry='Line',direction=dict(x=0,y=0,z=1),all_matches=True)]),
+    feature('midplane','ReferencePlane',frame=dict(normal=dict(x=1,y=0,z=0),x_direction=dict(x=0,y=1,z=0))),
+    feature('split','Split',selections=[dict(kind='Plane',feature_id='midplane')])
+ ],expected_solid_body_count=2,expected_volume_mm3=(1200-4*(4-math.pi))*10,volume_tolerance_percent=.01),
  'split_block':draft('split_block',[
     sketch('base',[rect(40,30)]),boss('block','base',10),
     feature('midplane','ReferencePlane',frame=dict(normal=dict(x=1,y=0,z=0),x_direction=dict(x=0,y=1,z=0))),

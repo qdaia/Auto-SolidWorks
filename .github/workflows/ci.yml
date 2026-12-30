@@ -24,6 +24,8 @@ jobs:
         run: python scripts/check-plugin-contract.py
       - name: Validate final review receipt gates
         run: python tests/final_review_regression.py
+      - name: Check multibody inspection evidence
+        run: python tests/test_multibody_inspection.py
       - name: Portable managed regressions
         run: |
           foreach ($name in @('PhysicalThreadRegression', 'DesignFeatureRegression', 'DesignExpressionRegression', 'DesignIntentRegression', 'OfflineBoundaryRegression', 'AssemblyMobilityRegression', 'SemanticTopologyRegression', 'FillSupportRegression', 'BoundaryAdapterRegression', 'OptimizationRegression', 'DimensionEvidenceRegression', 'DimensionExpressionRegression', 'SourceWorkflowRegression', 'SourceReviewRegression', 'BindingAssistRegression', 'BindingSheetRegression')) {

@@ -38,6 +38,10 @@ internal sealed partial class SolidWorksComExecutor
             // Reacquire after every configuration change, as required by IEquationMgr docs.
             var manager = model.GetEquationMgr() ?? throw new InvalidOperationException("方程管理器不可用。");
             RequireNoDisabledEquations(manager);
+            return ReadEnabledEquations(manager);
+        }
+        public static IReadOnlyList<DesignEquationState> ReadEnabledEquations(IEquationMgr manager)
+        {
             int count = manager.GetCount();
             if (count is < 0 or > 5000) throw new InvalidOperationException("方程库存数量无效。");
             var result = new List<DesignEquationState>();
@@ -188,13 +192,25 @@ internal sealed partial class SolidWorksComExecutor
             VerifyGeometryQuality(MeasureGeometry(model), new AcceptanceSpec { Geometry = geometry }, []);
         }
     }
-    private static bool HasActiveDimensionEquation(IModelDoc2 model,string name)
+    private static IReadOnlySet<string> ReadActiveDimensionTargets(IModelDoc2 model)
     {
-        var manager=model.GetEquationMgr();
-        if(manager is null || manager.GetDisabledEquationCount()!=0)return false;
-        var matches=new SolidWorksDesignIntentSession(model).ReadEquations()
-            .Where(e=>DesignIntentContract.EquationTarget(e.Equation).Equals(name,StringComparison.OrdinalIgnoreCase)).ToArray();
-        return matches.Length==1 && DesignIntentContract.EquationTarget(matches[0].Equation)==name
-            && !matches[0].GlobalVariable && !matches[0].Disabled && matches[0].EvaluationSucceeded && double.IsFinite(matches[0].RawValue);
+        var targets = new HashSet<string>(StringComparer.Ordinal);
+        var manager = model.GetEquationMgr();
+        if (manager is null || manager.GetDisabledEquationCount() != 0) return targets;
+
+        // Reject ambiguous targets ignoring case, then require the exact native spelling.
+        var groups = SolidWorksDesignIntentSession.ReadEnabledEquations(manager)
+            .GroupBy(e => DesignIntentContract.EquationTarget(e.Equation), StringComparer.OrdinalIgnoreCase);
+        foreach (var group in groups)
+        {
+            if (group.Count() != 1) continue;
+            var equation = group.First();
+            if (!equation.GlobalVariable && !equation.Disabled && equation.EvaluationSucceeded && double.IsFinite(equation.RawValue))
+                targets.Add(group.Key);
+        }
+        return targets;
     }
+
+    private static bool HasActiveDimensionEquation(IModelDoc2 model, string name, Lazy<IReadOnlySet<string>>? snapshot = null)
+        => (snapshot?.Value ?? ReadActiveDimensionTargets(model)).Contains(name);
 }
