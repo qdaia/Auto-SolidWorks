@@ -158,7 +158,7 @@ internal sealed partial class SolidWorksComExecutor
             }
             validateSavedDefinitions?.Invoke(model);
             // Cache only for this read-only traversal after rebuild and before any configuration change.
-            var equationsForVisit = new Lazy<IReadOnlyList<DesignEquationState>>(() => new SolidWorksDesignIntentSession(model).ReadEquations());
+            var equationsForVisit = new Lazy<IReadOnlySet<string>>(() => ReadActiveDimensionTargets(model));
             var features=new List<ModelFeatureInfo>(); var visited=new HashSet<int>();
             var cosmeticThreads=new List<MeasuredCosmeticThread>();
             var uniqueDimensions=new Dictionary<string,(ModelDimension Dimension,string FirstFeature)>(StringComparer.Ordinal);
@@ -169,15 +169,17 @@ internal sealed partial class SolidWorksComExecutor
                 var kind=feature.GetTypeName2();
                 // Instant3D wraps the underlying feature type. Preserve the reported type in the inventory.
                 var underlying=kind=="ICE"?feature.GetTypeName():kind;
-                var isSketch=underlying is "ProfileFeature" or "3DProfileFeature";
+                var isProfile=underlying is "ProfileFeature" or "3DProfileFeature";
+                // Explode lines expose ISketch constraints but are not design profiles.
+                var isSketch=isProfile || underlying=="ExplodeLineProfileFeature";
                 // Avoid querying unrelated native feature interfaces. A server fault can surface only at CloseDoc.
                 if(underlying=="CosmeticThread" && ReadCosmeticThread(model,feature) is { } thread)cosmeticThreads.Add(thread);
                 foreach(var dim in ReadNativeFeatureDimensions(model,feature,equationsForVisit))
                     uniqueDimensions.TryAdd(dim.Name,(dim,feature.Name));
                 features.Add(new(feature.Name,kind,feature.IsSuppressed(),Persistent(model,feature),[])
                 {SketchConstraintStatus=isSketch && feature.GetSpecificFeature2() is ISketch inspectedSketch?inspectedSketch.GetConstrainedStatus():null,
-                    SketchQuality=isSketch?ReadSketchQuality(feature):null,
-                    DrivingEdgePersistentReferences=underlying is "Fillet" or "Chamfer" ? ReadDrivingEdgeReferences(model,feature) : [],
+                    SketchQuality=isProfile?ReadSketchQuality(feature):null,
+                    DrivingEdgePersistentReferences=underlying is "Fillet" or "Round fillet corner" or "Chamfer" ? ReadDrivingEdgeReferences(model,feature) : [],
                     ParentFeatureNames=(feature.GetParents() as object[]??[]).OfType<IFeature>().Select(p=>p.Name).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray()});
                 for(var child=feature.IGetFirstSubFeature();child is not null;child=child.IGetNextSubFeature()) Visit(child);
             }
@@ -271,7 +273,7 @@ internal sealed partial class SolidWorksComExecutor
             if(nativeInspectionDirectory is not null) RecycleNativeInspectionCopy(nativeInspectionDirectory);
         }
     }
-    private static IReadOnlyList<ModelDimension> ReadNativeFeatureDimensions(IModelDoc2 model,IFeature feature, Lazy<IReadOnlyList<DesignEquationState>>? snapshot=null)
+    private static IReadOnlyList<ModelDimension> ReadNativeFeatureDimensions(IModelDoc2 model,IFeature feature, Lazy<IReadOnlySet<string>>? snapshot=null)
     {
         var result=new List<ModelDimension>();var seen=new HashSet<string>(StringComparer.Ordinal);
         // Feature iteration must use IFeature.GetNextDisplayDimension, not the drawing-view iterator.

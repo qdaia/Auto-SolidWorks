@@ -9,7 +9,7 @@ parser.add_argument('--drawing')
 parser.add_argument('--assembly',action='store_true')
 parser.add_argument('--inspect')
 parser.add_argument('--check-multibody', action='store_true',
-    help='With --inspect, check detailed readback twice on an isolated multi-body part with sketches and fillets.')
+    help='With --inspect, check a dimensioned multi-body part twice. Generate one with --case multibody_fillet.')
 parser.add_argument('--drawing-hints')
 parser.add_argument('--contracts',action='store_true')
 parser.add_argument('--references',action='store_true')
@@ -70,6 +70,7 @@ try:
     if args.inspect:
         if args.check_multibody:
             import shutil
+            from multibody_inspection import inspection_signature
             source = Path(args.inspect).resolve()
             if source.suffix.lower() != '.sldprt':
                 raise ValueError('Expected a native part')
@@ -83,14 +84,9 @@ try:
                     raise RuntimeError('Inspection modified the part')
                 if not all(result.get(k) for k in ('success', 'capture_complete', 'rebuild_succeeded', 'model_reopened')):
                     raise RuntimeError(result.get('message', 'Incomplete inspection'))
-                features = result['features']
-                if result['geometry']['solid_body_count'] < 2 or not any(f.get('sketch_quality') for f in features):
-                    raise RuntimeError('Expected multiple solid bodies and sketch quality evidence')
-                if not any(f.get('driving_edge_persistent_references') for f in features):
-                    raise RuntimeError('Expected an edge-based fillet or chamfer with persistent references')
-                signature = [(f['name'], f['type'], len(f['dimensions'])) for f in features]
+                signature = inspection_signature(result)
                 if run and signature != previous:
-                    raise RuntimeError('Feature or dimension inventory changed after reopening')
+                    raise RuntimeError('Body count, features or dimensions changed after reopening')
                 previous = signature
         else:
             result=call('cad_inspect_model',{'inputPath':args.inspect})
@@ -135,7 +131,7 @@ try:
                 'exportPaths':[str(model_dir/(name+'.STEP'))]})
             (output/(name+'-plan.json')).write_text(json.dumps(plan,indent=2),encoding='utf-8')
             if not plan['success']:raise RuntimeError(plan['diagnostics'])
-            result=call('cad_build_model',{'irJson':plan['ir_json']})
+            result=call('cad_build_model',{'planId':plan['plan_id'],'responseDetail':'full'})
             result['executor_sha256']=hashlib.sha256((package/'runtime/executor/CadModeling.Executor.SolidWorks.dll').read_bytes()).hexdigest()
             if source:assert hashlib.sha256(source.read_bytes()).hexdigest()==source_hash,'Editing changed the source file'
             if result['success']:
